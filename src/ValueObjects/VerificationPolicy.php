@@ -26,6 +26,16 @@ final readonly class VerificationPolicy
         public int $replayTtlSeconds = 600,
         public float $allowScore = 0.5,
         public float $reviewScore = 0.3,
+        /**
+         * Let a submission through when captcha is not configured at all.
+         *
+         * Off by default, and that default is the safe one: an unconfigured captcha otherwise
+         * accepts nothing, which is visible immediately, rather than accepting everything, which
+         * is visible only when the spam arrives. Turn it on where the form must keep working
+         * without credentials — a local environment, or an open-source application whose
+         * operators may never set any.
+         */
+        public bool $skipWhenUnconfigured = false,
     ) {}
 
     public static function fromConfig(CaptchaConfig $config): self
@@ -39,6 +49,7 @@ final readonly class VerificationPolicy
             replayTtlSeconds: $config->int('verification.replay_guard.ttl', 600),
             allowScore: $config->float('verification.score.allow', 0.5),
             reviewScore: $config->float('verification.score.review', 0.3),
+            skipWhenUnconfigured: $config->bool('verification.skip_when_unconfigured', false),
         );
     }
 

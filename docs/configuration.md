@@ -17,6 +17,37 @@ An unknown name falls back to the `null` provider rather than throwing at boot �
 take the whole application down — and `null` is refused in production, so the mistake still
 surfaces as blocked submissions and a logged error.
 
+## `enabled`
+
+The master switch. `true` by default.
+
+When it is off the validation rule passes without contacting a provider and the widget renders
+nothing, so a form keeps working with no captcha rather than rejecting everyone. `Captcha::verify()`
+deliberately ignores it and stays a real verification — a method of that name returning success
+because of a setting would be a trap for anything calling it directly.
+
+A settings model implementing `ProvidesCaptchaState` overrides this at runtime, per environment:
+
+```php
+use Simtabi\Laranail\Captcha\Contracts\ProvidesCaptchaState;
+
+final class Setting extends Model implements ProvidesCaptchaState
+{
+    public function captchaEnabled(string $environment): ?bool
+    {
+        return $this->query()->where('key', "captcha_enabled.{$environment}")->value('value');
+    }
+}
+```
+
+Point `credentials.database.model` at it — the same key the credential store uses, so one model can
+implement both contracts. Returning `null` means "no opinion" and falls through to the config value;
+only `false` switches captcha off.
+
+Every unresolvable case resolves to the config value, never to off: a store that throws, a table
+that is not there, a model that does not implement the contract. A switch that fails off would
+silently remove bot protection and report success.
+
 ## `credentials` and `environments`
 
 Covered in full in [Credentials](credentials.md).
@@ -37,6 +68,26 @@ still be the wrong token for this request.
 | `replay_guard.enabled` | true | Makes a verified token single-use within this application. |
 | `replay_guard.fail_open` | false | Whether a cache outage lets submissions through. False rejects real visitors while the cache is down; true reopens the replay window. Neither is free. |
 | `score.allow` / `score.review` | 0.5 / 0.3 | Above `allow` proceeds; below `review` blocks; between them the result carries `Outcome::Review` so you can ask for a second factor. |
+| `skip_when_unconfigured` | false | Whether a submission is let through when no credentials are configured at all. See below. |
+
+### `skip_when_unconfigured`
+
+Off by default, and that default is the safe one.
+
+With no credentials configured, verification fails with `not-configured` and the form rejects every
+submission. That is noticed within minutes. The alternative — accepting everything — is noticed when
+the spam arrives, so it has to be asked for:
+
+```php
+'verification' => [
+    'skip_when_unconfigured' => true,
+],
+```
+
+It skips **only** that one error. A configured provider that rejects a response still fails, and a
+form that posts no captcha field at all still fails, because the rule is implicit. Turn it on where
+the form must keep working without credentials: a local environment, or an application whose
+operators may never set any.
 
 ## `production_environments`
 

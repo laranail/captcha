@@ -9,6 +9,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- An optional `name` on the widget, so one page can carry more than one verifiable captcha:
+  `<x-laranail-captcha::captcha name="login" />` writes `captcha_login` and mints its token for the
+  action `login`, and the rule bound to `captcha_login` recovers that action from the field name.
+  A widget with no `name` is unchanged and still writes the canonical `captcha`. Refused on the
+  self-hosted providers, whose challenge fields are fixed (`InvalidCaptchaInstance`).
+- `ProvidesCaptchaState`, an optional contract on the host's settings model, and the
+  `laranail.captcha.enabled` config key — captcha can be switched off at runtime without a deploy.
+  Off means the rule passes with no provider request and the widget renders nothing; `verify()`
+  still verifies. Every unresolvable case resolves to the config default rather than to off.
+- `laranail.captcha.verification.skip_when_unconfigured`, off by default: whether a submission is
+  let through when no credentials are configured. It skips only `not-configured`, never a real
+  verification failure.
+- `CaptchaService::isEnabled()` and `CaptchaService::policy()`.
+
 - The components under the package prefix: `<x-laranail-captcha::captcha />`,
   `<x-laranail-captcha::js />` and `<x-laranail-captcha::container />`.
 - The `laranail.captcha` container alias for `CaptchaService`.

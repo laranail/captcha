@@ -8,8 +8,10 @@ use Illuminate\View\Component;
 use Illuminate\Contracts\View\View;
 use Simtabi\Laranail\Captcha\Enums\Provider;
 use Simtabi\Laranail\Captcha\Support\Locale;
+use Simtabi\Laranail\Captcha\Support\ResponseField;
 use Simtabi\Laranail\Captcha\Services\CaptchaService;
 use Simtabi\Laranail\Captcha\Adapters\Math\MathProblem;
+use Simtabi\Laranail\Captcha\Exceptions\InvalidCaptchaInstance;
 
 /**
  * `<x-laranail-captcha::captcha />` (deprecated alias `<x-captcha />`) — the whole thing, in one tag.
@@ -32,12 +34,42 @@ final class Captcha extends Component
         public ?string $lang = null,
         public ?string $nonce = null,
         public ?string $label = null,
+        /**
+         * Names this instance, so the page can carry more than one verifiable captcha.
+         *
+         * Omit it and nothing changes: the widget writes the canonical `captcha` field, which is
+         * what every existing form binds to. Give it `name="login"` and this widget writes
+         * `captcha_login` and mints its token for the action `login`, so a second widget on the
+         * same page is verified independently instead of overwriting the first.
+         *
+         * Bind the rule to the matching attribute — `'captcha_login' => [new Captcha]` — and the
+         * action is recovered from that name, so it is written once.
+         */
+        public ?string $name = null,
     ) {}
 
-    public function render(): View
+    public function render(): View|string
     {
         $captcha = app(CaptchaService::class);
+
+        // Switched off: no markup, no vendor script, no hidden field. An empty string is compiled
+        // as a template, which is safe here because it is a literal and carries no value of
+        // anyone's — the warning at the top of the view is about returning dynamic strings.
+        if (! $captcha->isEnabled()) {
+            return '';
+        }
+
         $widget = $captcha->widget();
+
+        if ($this->name !== null) {
+            ResponseField::assertInstance($this->name);
+
+            // Refused rather than guessed at: a self-hosted challenge posts two fixed inputs, and
+            // suffixing those as well makes `captcha_a_answer` ambiguous. See the exception.
+            if ($captcha->provider()->isSelfHosted()) {
+                throw InvalidCaptchaInstance::selfHostedProvider($this->name, $captcha->provider());
+            }
+        }
 
         // Server-rendered providers hand the visitor a question directly, with no script and no
         // round trip. Everything else gets the vendor's widget and its script tag.
@@ -63,7 +95,13 @@ final class Captcha extends Component
             // as an instruction in the docs.
             'executesOnSubmit' => $captcha->provider()->requiresExplicitExecution(),
             'siteKey'          => $attributes['data-sitekey'] ?? null,
-            'action'           => $attributes['data-action'] ?? 'submit',
+            'fieldName'        => ResponseField::forInstance($this->name),
+            // A named instance's action IS its name, and it wins over the configured default.
+            // Rules\Captcha derives the same value from the attribute it is bound to, and
+            // `ActionAgreesWithWidgetTest` pins the two together: if they ever disagree, every
+            // named instance fails action verification, which is a silent lockout rather than a
+            // visible bug.
+            'action' => $this->name ?? $attributes['data-action'] ?? 'submit',
             // Per-instance configuration travels as data attributes and the runtime is emitted
             // once per page, rather than a copy of the script per widget. Two widgets on a page
             // would otherwise install two MutationObservers and two morph hooks, and each would

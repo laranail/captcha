@@ -23,6 +23,7 @@ use Simtabi\Laranail\DbTools\Guard\DatabaseGuard;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Simtabi\Laranail\Captcha\Commands\KeysCommand;
 use Simtabi\Laranail\Captcha\Events\CaptchaFailed;
+use Simtabi\Laranail\Captcha\Support\CaptchaState;
 use Simtabi\Laranail\Captcha\Contracts\ReplayGuard;
 use Simtabi\Laranail\Captcha\Models\CaptchaSetting;
 use Simtabi\Laranail\Captcha\Support\CaptchaConfig;
@@ -46,6 +47,7 @@ use Simtabi\Laranail\Captcha\View\DeprecatedComponentTags;
 use Illuminate\Validation\Validator as ValidationValidator;
 use Simtabi\Laranail\Captcha\Actions\GuardProductionSafety;
 use Simtabi\Laranail\Captcha\Contracts\BotManagementAdapter;
+use Simtabi\Laranail\Captcha\Contracts\ProvidesCaptchaState;
 use Simtabi\Laranail\Captcha\ValueObjects\VerificationPolicy;
 use Simtabi\Laranail\Captcha\BotManagement\DataDomeBotManager;
 use Simtabi\Laranail\Captcha\Credentials\ChainCredentialStore;
@@ -194,6 +196,19 @@ final class CaptchaServiceProvider extends PackageServiceProvider
             cache: $app->make(CacheFactory::class),
         ));
 
+        // Scoped, not singleton: the flag comes from a database row, and a queue worker or Octane
+        // process holding the first request's reading would make the switch need a restart.
+        $this->app->scoped(CaptchaState::class, static function (Application $app): CaptchaState {
+            $config = $app->make(CaptchaConfig::class);
+
+            return new CaptchaState(
+                settings: self::makeStateSettings($app, $config),
+                default: $config->bool('enabled', true),
+                environment: (string) $app->environment(),
+                logger: $app->make(LoggerInterface::class),
+            );
+        });
+
         $this->app->singleton(CaptchaService::class, static function (Application $app): CaptchaService {
             $config = new CaptchaConfig($app->make(Repository::class));
 
@@ -207,6 +222,7 @@ final class CaptchaServiceProvider extends PackageServiceProvider
                 policy: VerificationPolicy::fromConfig($config),
                 events: $app->make(Dispatcher::class),
                 logger: $app->make(LoggerInterface::class),
+                state: $app->make(CaptchaState::class),
             );
         });
 
@@ -258,6 +274,28 @@ final class CaptchaServiceProvider extends PackageServiceProvider
         $this->registerChallengeRoute();
         $this->registerOctaneReset();
         $this->registerLogging();
+    }
+
+    /**
+     * The host model, when it opts into the runtime switch.
+     *
+     * Returns null when the configured model does not implement {@see ProvidesCaptchaState},
+     * which is the ordinary case: the contract is optional, and a model implementing only
+     * {@see ProvidesCaptchaSettings} is not a misconfiguration. Degrades rather than throws, for
+     * the same reason {@see self::makeDatabaseStore()} does — this runs during registration.
+     */
+    private static function makeStateSettings(Application $app, CaptchaConfig $config): ?ProvidesCaptchaState
+    {
+        $class = $config->stringOrNull('credentials.database.model') ?? CaptchaSetting::class;
+
+        if (! class_exists($class) || ! is_subclass_of($class, ProvidesCaptchaState::class)) {
+            return null;
+        }
+
+        /** @var ProvidesCaptchaState $settings */
+        $settings = $app->make($class);
+
+        return $settings;
     }
 
     /**

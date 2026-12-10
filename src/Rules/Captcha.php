@@ -51,12 +51,27 @@ final class Captcha implements ValidationRule
         // without a round trip. It is also the case that used to raise a TypeError: the value
         // arrived as null and went straight into a `string` parameter under strict types, which
         // surfaced as a 500 rather than a validation failure.
+        // The instance this rule is guarding, recovered from the attribute it was bound to:
+        // `captcha_login` guards the instance `login`. Null for the canonical `captcha`, which is
+        // every form that has not opted in.
+        $instance = ResponseField::instanceFromField($attribute);
+
+        // Switched off, by config or by a stored flag. Passes without a provider request, so an
+        // operator turning captcha off during an outage does not also have to deploy a change to
+        // every form's rules.
+        if (! $this->captcha()->isEnabled()) {
+            return;
+        }
+
         if (! is_string($value) || trim($value) === '') {
             // Before giving up, look for a token the widget posted under a different field —
             // the vendor's own name, or the two inputs a server-rendered challenge uses. The
             // rule is normally attached to `captcha`, and a form that has not been migrated to
             // that name should still be protected rather than silently rejected.
-            $value = $this->fromRequest();
+            //
+            // A named instance looks only at its own field, so one widget's token can never
+            // satisfy another's rule.
+            $value = $this->fromRequest($instance);
         }
 
         if (! is_string($value) || trim($value) === '') {
@@ -66,7 +81,10 @@ final class Captcha implements ValidationRule
         }
 
         $result = $this->captcha()->verify($value, new VerificationContext(
-            action: $this->action,
+            // An explicit action wins; otherwise a named instance's action is its name, which is
+            // exactly what the widget minted the token for. Written in one place — the `name` on
+            // the tag and the attribute on the rule — rather than two that can drift.
+            action: $this->action ?? $instance,
             // Resolved by the framework rather than read from a header, and only when there is a
             // request at all — this rule runs inside queued jobs and console commands too.
             remoteIp: $this->request()?->ip(),
@@ -76,15 +94,24 @@ final class Captcha implements ValidationRule
             return;
         }
 
+        // No credentials at all, and the application has opted into letting that through. Only
+        // this one error code: every other failure is a real verification failure and still
+        // fails. The default is off, so the fail-closed behaviour is unchanged for anyone who
+        // has not asked for this.
+        if ($result->firstError() === ErrorCode::NotConfigured
+            && $this->captcha()->policy()->skipWhenUnconfigured) {
+            return;
+        }
+
         $fail(($result->firstError() ?? ErrorCode::InvalidResponse)->translationKey())->translate();
     }
 
-    private function fromRequest(): ?string
+    private function fromRequest(?string $instance): ?string
     {
         $request = $this->request();
 
         return $request instanceof Request
-            ? ResponseField::fromRequest($request, $this->captcha()->provider())
+            ? ResponseField::fromRequest($request, $this->captcha()->provider(), $instance)
             : null;
     }
 

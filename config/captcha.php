@@ -41,6 +41,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Enabled
+    |--------------------------------------------------------------------------
+    |
+    | The master switch, and the default answer when nothing overrides it.
+    |
+    | Off means the validation rule passes without a provider request and the widget renders
+    | nothing, so a form keeps working with no captcha rather than rejecting everyone. It is
+    | deliberately not consulted by `Captcha::verify()`, which stays a real verification.
+    |
+    | A settings model implementing `ProvidesCaptchaState` overrides this per environment at
+    | runtime, so an outage or a widget blocking real sign-ins can be answered without a deploy.
+    | A store that cannot answer falls back here rather than disabling protection.
+    |
+    */
+    'enabled' => env('CAPTCHA_ENABLED', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Credentials
     |--------------------------------------------------------------------------
     |
@@ -168,6 +186,13 @@ return [
 
         // Reject a token minted for a different action — the newsletter form, replayed on login.
         'enforce_action' => true,
+
+        // Let a submission through when no credentials are configured at all, instead of failing
+        // it. Off by default on purpose: an unconfigured captcha that accepts nothing is noticed
+        // at once, and one that accepts everything is noticed when the spam arrives. Turn it on
+        // where the form must work without credentials — a local environment, or an application
+        // whose operators may never set any.
+        'skip_when_unconfigured' => false,
 
         // How long after solving a token stays usable, in seconds. Cloudflare expires its own
         // at 300 and Google at 120; this is the check against the timestamp they return.
