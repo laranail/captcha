@@ -13,6 +13,7 @@ use Simtabi\Laranail\Captcha\Enums\Provider;
 use Simtabi\Laranail\Captcha\Enums\ErrorCode;
 use Simtabi\Laranail\Captcha\Testing\CaptchaFake;
 use Simtabi\Laranail\Captcha\ValueObjects\Widget;
+use Simtabi\Laranail\Captcha\Support\CaptchaState;
 use Simtabi\Laranail\Captcha\Actions\VerifyCaptcha;
 use Simtabi\Laranail\Captcha\Contracts\ReplayGuard;
 use Simtabi\Laranail\Captcha\Contracts\CaptchaAdapter;
@@ -48,7 +49,31 @@ final class CaptchaService
         private readonly VerificationPolicy $policy,
         private readonly Dispatcher $events,
         private readonly LoggerInterface $logger,
+        /**
+         * Null where a host constructed the service itself, which predates this parameter. Absent
+         * state means enabled, so an older construction site keeps today's behaviour exactly.
+         */
+        private readonly ?CaptchaState $state = null,
     ) {}
+
+    /**
+     * Whether captcha is switched on, from the stored flag or config.
+     *
+     * Consulted by the validation rule and the widget, so an operator can turn captcha off
+     * without a deploy. `verify()` deliberately does NOT consult it: it is the low-level call,
+     * and a method named `verify` that returns success because of a setting is a trap for
+     * anything calling it directly.
+     */
+    public function isEnabled(): bool
+    {
+        return $this->state?->isEnabled() ?? true;
+    }
+
+    /** The post-answer checks, so the rule can read the unconfigured policy. */
+    public function policy(): VerificationPolicy
+    {
+        return $this->policy;
+    }
 
     public function verify(?string $token, ?VerificationContext $context = null): VerificationResult
     {

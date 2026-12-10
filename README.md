@@ -118,6 +118,7 @@ canonical home; every link below also renders on GitHub.
 
 - [Use your own settings model](docs/recipes/use-your-own-settings-model.md)
 - [Ask for a second factor instead of rejecting](docs/recipes/step-up-on-a-middling-score.md)
+- [Put two captchas on one page](docs/recipes/two-captchas-on-one-page.md)
 - [Protect a Livewire form](docs/recipes/protect-a-livewire-form.md)
 - [Add a custom provider](docs/recipes/add-a-custom-provider.md)
 

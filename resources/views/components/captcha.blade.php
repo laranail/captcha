@@ -6,7 +6,7 @@
 
 @php($config = [
     'id' => $widget->instanceId,
-    'field' => 'captcha',
+    'field' => $fieldName,
     'provider' => $runtime['provider'],
     'reset' => $runtime['reset'],
     'skipMorph' => $runtime['skipMorph'],
@@ -59,7 +59,7 @@
     ></div>
 
     @if ($executesOnSubmit)
-        <input type="hidden" name="captcha" id="{{ $widget->instanceId }}-token">
+        <input type="hidden" name="{{ $fieldName }}" id="{{ $widget->instanceId }}-token">
     @endif
 @endif
 
