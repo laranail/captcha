@@ -137,6 +137,22 @@ Leave `hmac_key` null on the self-hosted providers and a key is derived from `AP
 `theme`, `size`, `language` and `nonce`, applied to whichever provider is active. Set `nonce` and
 pass one to `<x-laranail-captcha::captcha :nonce="$nonce" />` to keep a strict CSP without `unsafe-inline`.
 
+## `branding`
+
+What the page owes the provider whose widget it renders. Two keys that are really one decision:
+reCAPTCHA's badge is the attribution, so hiding it is what moves the duty onto the page.
+
+| Key | Default | Effect |
+|---|---|---|
+| `notice` | `auto` | `auto` renders the notice only when the badge is hidden; `always` renders it regardless; `never` suppresses it, except where that would breach the provider's terms |
+| `hide_badge` | `false` | Emits `.grecaptcha-badge { visibility: hidden; }`. Inert for a provider whose badge the package cannot target |
+| `class` | `laranail-captcha-branding` | The class on the notice element. Unstyled, so it inherits your design system rather than fighting it |
+
+`hide_badge` with `notice => 'never'` is the one combination that is refused: the notice renders
+anyway, the override is logged, and `captcha:doctor` exits non-zero. See
+[reCAPTCHA](tools/recaptcha.md#hiding-the-badge-moves-the-branding-onto-your-page) for the terms
+this enforces, and [Hide the reCAPTCHA badge](recipes/hide-the-recaptcha-badge.md) for the recipe.
+
 ## `bot_management`
 
 Off by default and a different axis — see [Security model](security.md#the-one-exception) for why

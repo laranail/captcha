@@ -290,6 +290,47 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Vendor attribution
+    |--------------------------------------------------------------------------
+    |
+    | The providers that charge nothing charge attribution instead. reCAPTCHA's badge carries it
+    | by itself, and Google's terms permit hiding the badge only if the page shows the branding
+    | somewhere in the user flow -- so these two settings are one decision, and the package
+    | resolves them together rather than letting them be set to satisfy neither.
+    |
+    | Measured against https://developers.google.com/recaptcha/docs/faq on 2026-12-14: the text it
+    | asks for is "This site is protected by reCAPTCHA." and the selector it names is
+    | `.grecaptcha-badge`. The wording has changed before -- the page carried a longer form naming
+    | Google's Privacy Policy and Terms of Service, and as read on that date mentions neither --
+    | which is why the string lives in this package's translations and not in its code. Publish
+    | them to change it: `php artisan vendor:publish --tag=laranail::captcha-translations`.
+    |
+    */
+    'branding' => [
+
+        // auto | always | never.
+        //
+        // auto shows the notice exactly when hiding the badge creates the obligation, so a page
+        // that leaves the badge alone renders nothing and a page that hides it stays compliant
+        // with no second setting to remember. always is for a provider whose own terms require a
+        // notice regardless; this package only knows reCAPTCHA's rule and will not guess at the
+        // others. never is refused in the one case it would breach those terms: with the badge
+        // hidden the notice is rendered anyway, and the override is logged and reported by
+        // `captcha:doctor`.
+        'notice' => env('CAPTCHA_BRANDING_NOTICE', 'auto'),
+
+        // Emit `.grecaptcha-badge { visibility: hidden; }` -- the rule Google's FAQ names. Does
+        // nothing for a provider whose badge this package cannot target, rather than emitting a
+        // rule that matches no element.
+        'hide_badge' => env('CAPTCHA_HIDE_BADGE', false),
+
+        // The class on the notice element. Unstyled on purpose: a package that ships opinions
+        // about type and colour fights every design system it lands in.
+        'class' => 'laranail-captcha-branding',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Logging
     |--------------------------------------------------------------------------
     |

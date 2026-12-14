@@ -36,6 +36,7 @@ use Simtabi\Laranail\Captcha\Support\CacheReplayGuard;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Simtabi\Laranail\Captcha\Contracts\CredentialStore;
 use Simtabi\Laranail\Captcha\View\Components\Container;
+use Simtabi\Laranail\Captcha\Actions\ResolveAttribution;
 use Simtabi\Laranail\Captcha\Actions\ResolveCredentials;
 use Simtabi\Laranail\Captcha\Commands\CacheClearCommand;
 use Simtabi\Laranail\Captcha\Support\DeprecationNotices;
@@ -173,6 +174,16 @@ final class CaptchaServiceProvider extends PackageServiceProvider
             static fn (Application $app): ResolveCredentials => new ResolveCredentials(
                 store: $app->make(CredentialStore::class),
                 environment: (string) $app->environment(),
+            ),
+        );
+
+        // Singleton because it memoises per provider, and the override it reports is meant to be
+        // logged once per process rather than once per rendered widget.
+        $this->app->singleton(
+            ResolveAttribution::class,
+            static fn (Application $app): ResolveAttribution => new ResolveAttribution(
+                config: new CaptchaConfig($app->make(Repository::class)),
+                logger: $app->make(LoggerInterface::class),
             ),
         );
 

@@ -9,6 +9,7 @@ use Simtabi\Laranail\Captcha\Support\CaptchaConfig;
 use Simtabi\Laranail\Captcha\Enums\CredentialSource;
 use Simtabi\Laranail\Console\Tools\Commands\Command;
 use Simtabi\Laranail\Captcha\Services\CaptchaService;
+use Simtabi\Laranail\Captcha\Actions\ResolveAttribution;
 use Simtabi\Laranail\Captcha\Actions\ResolveCredentials;
 use Simtabi\Laranail\Captcha\Actions\GuardProductionSafety;
 use Simtabi\Laranail\Console\Tools\Commands\Concerns\SupportsNamespacedNames;
@@ -33,6 +34,7 @@ final class DoctorCommand extends Command
         ResolveCredentials $resolveCredentials,
         GuardProductionSafety $guard,
         CaptchaConfig $config,
+        ResolveAttribution $resolveAttribution,
     ): int {
         $provider = $captcha->provider();
         $environment = $resolveCredentials->environment();
@@ -47,9 +49,10 @@ final class DoctorCommand extends Command
             'Credential source' => $credentials->source->label(),
             'Site key'          => $this->redact($credentials->siteKey),
             'Secret'            => $credentials->secret === '' ? '(none)' : '(set, redacted)',
+            'Attribution'       => $this->attribution($resolveAttribution, $provider),
         ]);
 
-        $problems = $this->problems($provider, $credentials->source, $environment, $guard, $config, $captcha);
+        $problems = $this->problems($provider, $credentials->source, $environment, $guard, $config, $captcha, $resolveAttribution);
 
         foreach ($problems as $problem) {
             $this->services->display()->error($problem);
@@ -74,6 +77,7 @@ final class DoctorCommand extends Command
         GuardProductionSafety $guard,
         CaptchaConfig $config,
         CaptchaService $captcha,
+        ResolveAttribution $resolveAttribution,
     ): array {
         $problems = [];
 
@@ -102,12 +106,44 @@ final class DoctorCommand extends Command
                 . 'Set laranail.captcha.verification.allowed_hostnames.';
         }
 
+        // Hiding the badge and suppressing the notice asks this package to breach the terms that
+        // permit hiding the badge at all. It renders the notice regardless, so the page is
+        // compliant and the setting is a lie -- which is worth a non-zero exit, because the only
+        // other place it surfaces is a log line written once per process.
+        if ($resolveAttribution->overridesAttribution($provider)) {
+            $problems[] = 'laranail.captcha.branding.hide_badge is on while branding.notice is off, which '
+                . 'would hide the vendor attribution entirely. The notice is being rendered anyway; '
+                . 'set branding.notice to auto or show the badge.';
+        }
+
         if ($provider->isScoreBased() && $config->float('verification.score.allow', 0.5) <= 0.0) {
             $problems[] = 'A score threshold of zero accepts every score, which disables the only check '
                 . 'a score-based provider offers.';
         }
 
         return $problems;
+    }
+
+    /**
+     * One line describing what the page owes the provider, and whether it is paying it.
+     *
+     * Read from the same resolution the views use rather than re-derived from config, so this
+     * cannot report an arrangement the rendered page does not have.
+     */
+    private function attribution(ResolveAttribution $resolveAttribution, Provider $provider): string
+    {
+        $attribution = $resolveAttribution($provider);
+
+        if ($attribution->forced) {
+            return 'notice forced on (badge hidden, notice switched off)';
+        }
+
+        if ($attribution->isEmpty()) {
+            return $provider->requiresAttribution() ? 'badge visible, no notice needed' : 'none required';
+        }
+
+        return ($attribution->hideBadge ? 'badge hidden' : 'badge visible')
+            . ', ' . ($attribution->showNotice ? 'notice rendered' : 'no notice');
     }
 
     private function redact(string $value): string

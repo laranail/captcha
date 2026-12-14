@@ -9,6 +9,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Vendor attribution, resolved as one decision rather than two switches. `laranail.captcha.branding`
+  carries `notice` (`auto` | `always` | `never`), `hide_badge` and `class`; `auto` renders the
+  notice exactly when hiding the badge creates the obligation, so a default install renders nothing
+  and a hidden badge is compliant with no second setting to remember. Google's terms permit hiding
+  the badge only if the branding is visible in the user flow, so `hide_badge` with
+  `notice => 'never'` renders the notice anyway, logs the override once per process, and makes
+  `captcha:doctor` exit non-zero — it does not throw, because this resolves while a view renders.
+  `hide_badge` is inert for a provider whose badge the package cannot target, rather than emitting a
+  rule that matches no element.
+- `<x-laranail-captcha::branding />`, for a layout that carries the notice in a footer rather than
+  beside each field. Renders nothing when the captcha is off, when the provider has no badge, or
+  when the badge is visible, so it is safe to leave in a layout across a provider change. Shares one
+  partial with `<x-laranail-captcha::captcha />` so the two cannot drift.
+- `laranail-captcha::widget.attribution`, the shipped notice — `This site is protected by
+  reCAPTCHA.`, the wording Google's FAQ asks for, read 2026-12-14. A translation line rather than a
+  constant because the requirement has moved before: the same answer once asked for a longer
+  sentence naming Google's Privacy Policy and Terms of Service, and now names neither.
+- `Provider::badgeSelector()` and `Provider::requiresAttribution()`, `ResolveAttribution`, and the
+  `Attribution` value object.
+- `captcha:doctor` reports the attribution arrangement, read from the same resolution the views use
+  so the report cannot describe a page that does not exist.
+
 - An optional `name` on the widget, so one page can carry more than one verifiable captcha:
   `<x-laranail-captcha::captcha name="login" />` writes `captcha_login` and mints its token for the
   action `login`, and the rule bound to `captcha_login` recovers that action from the field name.
