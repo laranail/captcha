@@ -63,6 +63,12 @@
     @endif
 @endif
 
+@include('laranail/captcha::partials.attribution', [
+    'attribution' => $attribution,
+    'text'        => $attributionText,
+    'nonce'       => $nonce,
+])
+
 @once
     <script @if ($nonce) nonce="{{ $nonce }}" @endif>
         (function () {

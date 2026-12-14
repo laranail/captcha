@@ -121,6 +121,7 @@ canonical home; every link below also renders on GitHub.
 - [Put two captchas on one page](docs/recipes/two-captchas-on-one-page.md)
 - [Protect a Livewire form](docs/recipes/protect-a-livewire-form.md)
 - [Add a custom provider](docs/recipes/add-a-custom-provider.md)
+- [Hide the reCAPTCHA badge](docs/recipes/hide-the-recaptcha-badge.md)
 
 ### Project
 

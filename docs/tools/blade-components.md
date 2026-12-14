@@ -1,12 +1,13 @@
 # Blade components
 
-Three components. Most forms need only the first.
+Four components. Most forms need only the first.
 
 | Tag | Renders |
 |---|---|
 | `<x-laranail-captcha::captcha />` | Everything — script and widget, or a server-rendered question |
 | `<x-laranail-captcha::js />` | The active provider's script tag alone |
 | `<x-laranail-captcha::container />` | The widget mount point alone |
+| `<x-laranail-captcha::branding />` | The provider's attribution notice, placed by hand |
 
 ## `<x-laranail-captcha::captcha />`
 
@@ -74,6 +75,26 @@ widget regardless of which form is being submitted.
 
 Ids are generated rather than accepted from the caller, because they end up inside a CSS selector
 and a JavaScript identifier.
+
+## `<x-laranail-captcha::branding />`
+
+The vendor's attribution, for a layout that would rather carry one line in a footer than one beside
+every field:
+
+```blade
+<footer>
+    <x-laranail-captcha::branding />
+</footer>
+```
+
+Attributes: `text`, `nonce`.
+
+`<x-laranail-captcha::captcha />` already renders this inline, so most applications never place it.
+It renders nothing when the captcha is switched off, nothing when the provider has no badge, and
+nothing when the badge is left visible — which is what makes it safe to leave in a layout across a
+provider change. Both tags include the same partial, so the sentence cannot drift between them.
+
+See [Hide the reCAPTCHA badge](../recipes/hide-the-recaptcha-badge.md).
 
 ## Content Security Policy
 

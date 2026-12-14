@@ -179,6 +179,49 @@ enum Provider: string implements Enumerator
     }
 
     /**
+     * The CSS selector for the vendor's own attribution badge, if it has one.
+     *
+     * Only the reCAPTCHA family documents a selector for this. Measured against
+     * https://developers.google.com/recaptcha/docs/faq on 2026-12-14, under "I'd like to hide the
+     * reCAPTCHA badge. What is allowed?", which names `.grecaptcha-badge` verbatim.
+     *
+     * Null is "this package does not know of one", never "there is no badge". Several providers
+     * render a logo of some kind; none of their docs names a selector, and inventing one produces
+     * a rule that silently matches nothing — which is worse than not offering the switch, because
+     * the operator believes the badge is hidden and the notice is therefore required.
+     */
+    public function badgeSelector(): ?string
+    {
+        return match ($this) {
+            self::ReCaptchaV2,
+            self::ReCaptchaV2Invisible,
+            self::ReCaptchaV3,
+            self::ReCaptchaEnterprise => '.grecaptcha-badge',
+            default                   => null,
+        };
+    }
+
+    /**
+     * Whether hiding this provider's badge obliges the page to carry the branding itself.
+     *
+     * True for the reCAPTCHA family, because Google's terms say so: "You are allowed to hide the
+     * badge as long as you include the reCAPTCHA branding visibly in the user flow" (FAQ, read
+     * 2026-12-14). The badge satisfies that on its own, so the obligation only begins once the
+     * badge is hidden — which is why {@see \Simtabi\Laranail\Captcha\Actions\ResolveAttribution}
+     * couples the two rather than exposing them as independent switches.
+     *
+     * False elsewhere is a statement about what this package has measured, not a finding that the
+     * vendor imposes nothing. hCaptcha and Friendly Captcha both render a logo and neither
+     * documents a hide-and-attribute rule in the terms this package has read, so claiming either
+     * way would be invention. An operator whose vendor does require a notice sets
+     * `branding.notice` to `always`, which needs no change here.
+     */
+    public function requiresAttribution(): bool
+    {
+        return $this->badgeSelector() !== null;
+    }
+
+    /**
      * Whether the rendered widget owns state the server cannot reconstruct.
      *
      * A vendor widget is a live iframe holding a session with the provider. Letting a Livewire

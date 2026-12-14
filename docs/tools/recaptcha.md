@@ -37,6 +37,54 @@ empty path segment and a 404 that reads like an outage.
 An action name (`providers.recaptcha.action`) is required by v3 and Enterprise and is checked
 against the provider's echo of it.
 
+## Hiding the badge moves the branding onto your page
+
+reCAPTCHA's floating badge is attribution, and Google's terms treat it as the thing being paid:
+*"You are allowed to hide the badge as long as you include the reCAPTCHA branding visibly in the
+user flow"* — with the text `This site is protected by reCAPTCHA.` and the selector
+`.grecaptcha-badge`
+([FAQ](https://developers.google.com/recaptcha/docs/faq), read 2026-12-14).
+
+That makes two settings one decision, so the package resolves them together:
+
+```php
+'branding' => [
+    'notice'     => 'auto',   // auto | always | never
+    'hide_badge' => false,
+    'class'      => 'laranail-captcha-branding',
+],
+```
+
+`auto` shows the notice exactly when hiding the badge creates the obligation. Leave the badge
+alone and nothing is rendered — the badge carries the branding itself, and a page showing both says
+the same sentence twice. Set `hide_badge` and the notice and the CSS rule arrive together; there is
+no second setting to remember and no way to end up with the rule and not the notice.
+
+`never` is honoured everywhere except the one arrangement that would breach those terms. With the
+badge hidden, the notice renders anyway, the override is logged at error level once per process,
+and `captcha:doctor` reports it and exits non-zero. It does not throw: this runs while a view
+renders, so an exception would trade a terms breach for a blank page on the form the captcha is
+protecting.
+
+`hide_badge` does nothing for a provider whose badge this package cannot target — which is every
+provider but these four. A rule matching no element would be worse than no rule, because the
+operator would believe the badge was hidden and the notice therefore required.
+
+### The wording is a translation line, not a constant
+
+Publish the translations to change it:
+
+```bash
+php artisan vendor:publish --tag=laranail::captcha-translations
+```
+
+The requirement has moved before. The same FAQ answer once asked for a longer sentence naming
+Google's Privacy Policy and Terms of Service; as read on 2026-12-14 it names neither. A package
+that hard-codes the current wording ships last year's compliance to everyone who upgrades, which is
+why `laranail-captcha::widget.attribution` is the only place the sentence exists. If your vendor
+requires a notice whichever way the badge is set, use `notice => 'always'` — this package has
+measured Google's rule and will not guess at the others.
+
 ## The test keys verify anything
 
 Google's published test keys return `success: true` for any string — the `live` suite demonstrates

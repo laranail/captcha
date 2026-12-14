@@ -11,6 +11,7 @@ use Simtabi\Laranail\Captcha\Support\Locale;
 use Simtabi\Laranail\Captcha\Support\ResponseField;
 use Simtabi\Laranail\Captcha\Services\CaptchaService;
 use Simtabi\Laranail\Captcha\Adapters\Math\MathProblem;
+use Simtabi\Laranail\Captcha\Actions\ResolveAttribution;
 use Simtabi\Laranail\Captcha\Exceptions\InvalidCaptchaInstance;
 
 /**
@@ -77,6 +78,8 @@ final class Captcha extends Component
 
         $attributes = $widget->attributes();
 
+        $attribution = app(ResolveAttribution::class)($captcha->provider());
+
         if ($this->theme !== null) {
             $attributes['data-theme'] = $this->theme;
         }
@@ -126,6 +129,13 @@ final class Captcha extends Component
                 ]))
                 : null,
             'label' => $this->label,
+            // The vendor's attribution, rendered inline so that one tag still carries the whole
+            // obligation. Empty for ten of the eleven providers and for a page that leaves the
+            // badge visible, so this adds no markup until hiding the badge creates the duty.
+            // `<x-laranail-captcha::branding />` places the same markup elsewhere for a layout
+            // that would rather carry one line in its footer.
+            'attribution'     => $attribution,
+            'attributionText' => (string) __('laranail-captcha::widget.attribution'),
         ]);
     }
 
