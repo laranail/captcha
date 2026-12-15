@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The README sent vulnerability reports to `opensource@simtabi.com`, the community inbox. It now names
+  `security@simtabi.com`, the dedicated disclosure address.
+
 ## [0.1.2] - 2026-12-15
 
 ### Added
