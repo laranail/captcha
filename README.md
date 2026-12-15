@@ -160,7 +160,7 @@ Questions and ideas belong in
 ## Contributing & security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately to
-`opensource@simtabi.com` — see [SECURITY.md](SECURITY.md), and never in a public issue.
+`security@simtabi.com` — see [SECURITY.md](SECURITY.md), and never in a public issue.
 
 ## License
 
