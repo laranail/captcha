@@ -338,6 +338,7 @@ final class CaptchaServiceProvider extends PackageServiceProvider
             table: $config->string('credentials.database.table', 'captcha_settings'),
             absentRowDisables: $config->string('credentials.database.row_absent_means') === 'disabled',
             connection: $config->stringOrNull('credentials.database.connection'),
+            guardTable: $config->bool('credentials.database.guard_table', true),
         );
 
         if (! $config->bool('credentials.database.cache.enabled')) {

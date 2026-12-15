@@ -7,6 +7,7 @@ use Simtabi\Laranail\Captcha\Enums\Provider;
 use Simtabi\Laranail\Captcha\Models\CaptchaSetting;
 use Simtabi\Laranail\Captcha\Enums\CredentialSource;
 use Simtabi\Laranail\Captcha\Contracts\CredentialStore;
+use Simtabi\Laranail\Captcha\Credentials\MappedSettings;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 
 /**
@@ -118,4 +119,98 @@ it('serves the published test keys only where they are allowed', function (): vo
         ->toBe(CredentialSource::TestKeys)
         ->and(app(CredentialStore::class)->get(Provider::Turnstile, 'production'))
         ->toBeNull();
+});
+
+/**
+ * The table gate, and the option that turns it off.
+ *
+ * A model that keeps its rows in a settings store, not in a table this package can name, still has
+ * to be told a table, because the store asks whether it exists before every read. Naming one that
+ * is later dropped moves every credential read to config with nothing logged. `guard_table` is the
+ * way out: the model answers for itself.
+ */
+// The values these rows answer with are generated; only the row names are fixed, and the marker has
+// to sit on the line directly above the literal.
+// @credential-literal-exempt: a settings row name, not a credential
+const GATE_SECRET_ROW = 'gate_pair_secret';
+
+const GATE_SITE_KEY_ROW = 'gate_pair_site_key';
+
+const GATE_MISSING_TABLE = 'a_table_that_was_dropped';
+
+/**
+ * @param array<string, mixed> $store
+ */
+function wireGateModel(array $store, ?Closure $reader = null, string $table = GATE_MISSING_TABLE): void
+{
+    app()->singleton(MappedSettings::class, fn (): MappedSettings => new MappedSettings(
+        rows: [Provider::Turnstile->value => ['site_key' => GATE_SITE_KEY_ROW, 'secret' => GATE_SECRET_ROW]],
+        reader: $reader ?? fn (string $row): mixed => $store[$row] ?? null,
+    ));
+
+    config()->set('laranail.captcha.credentials.database.model', MappedSettings::class);
+    config()->set('laranail.captcha.credentials.database.table', $table);
+
+    app()->forgetInstance(CredentialStore::class);
+}
+
+it('ignores a settings model whose named table does not exist, by default', function (): void {
+    wireGateModel([GATE_SITE_KEY_ROW => 'gate-site-key', GATE_SECRET_ROW => TestCredentials::secret('gate')]);
+
+    // This is the hazard the option exists for, so it is pinned: the model has the keys, the table
+    // setting names nothing, and the chain quietly answers from config.
+    $credentials = app(CredentialStore::class)->get(Provider::Turnstile, 'testing');
+
+    expect($credentials?->siteKey)->toBe('config-site-key')
+        ->and($credentials?->source)->toBe(CredentialSource::Config);
+});
+
+it('asks the settings model alone when the table gate is off', function (): void {
+    wireGateModel([GATE_SITE_KEY_ROW => 'gate-site-key', GATE_SECRET_ROW => TestCredentials::secret('gate')]);
+    config()->set('laranail.captcha.credentials.database.guard_table', false);
+    app()->forgetInstance(CredentialStore::class);
+
+    $credentials = app(CredentialStore::class)->get(Provider::Turnstile, 'testing');
+
+    expect($credentials?->siteKey)->toBe('gate-site-key')
+        ->and($credentials?->secret)->toBe(TestCredentials::secret('gate'))
+        ->and($credentials?->source)->toBe(CredentialSource::Database);
+});
+
+it('falls through to config when the model throws with the table gate off', function (): void {
+    wireGateModel([], reader: function (string $row): mixed {
+        throw new RuntimeException('the settings store is unreachable');
+    });
+    config()->set('laranail.captcha.credentials.database.guard_table', false);
+    app()->forgetInstance(CredentialStore::class);
+
+    // The gate used to absorb a missing table; with it off, a failing model must not take the login
+    // page down in its place.
+    $credentials = app(CredentialStore::class)->get(Provider::Turnstile, 'testing');
+
+    expect($credentials?->source)->toBe(CredentialSource::Config);
+});
+
+it('never lets an absent row disable captcha when the table gate is off', function (): void {
+    // The table exists here, so the only thing keeping `disabled` from applying is the gate itself.
+    wireGateModel([], table: 'captcha_settings');
+    config()->set('laranail.captcha.credentials.database.guard_table', false);
+    config()->set('laranail.captcha.credentials.database.row_absent_means', 'disabled');
+    app()->forgetInstance(CredentialStore::class);
+
+    // With no table to ask about, an empty store looks the same as an unreachable one, and guessing
+    // that it was deliberate would switch protection off on a database blip.
+    $credentials = app(CredentialStore::class)->get(Provider::Turnstile, 'testing');
+
+    expect($credentials?->isComplete())->toBeTrue()
+        ->and($credentials?->source)->toBe(CredentialSource::Config);
+});
+
+it('ships the table gate switched on', function (): void {
+    // Read from the shipped file, not from config(): a config file already published into a host
+    // application, or into Testbench's skeleton, replaces the whole `credentials` block when the
+    // package merges its own, so the live value can lag the file.
+    $shipped = (string) file_get_contents(__DIR__ . '/../../config/captcha.php');
+
+    expect($shipped)->toContain("'guard_table' => true");
 });

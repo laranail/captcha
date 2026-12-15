@@ -36,17 +36,23 @@ final readonly class DatabaseCredentialStore implements CredentialStore
         private string $table,
         private bool $absentRowDisables = false,
         private ?string $connection = null,
+        private bool $guardTable = true,
     ) {}
 
     public function get(Provider $provider, string $environment): ?Credentials
     {
         /** @var array<string, string>|null $values */
-        $values = $this->database->whenTable(
-            $this->table,
-            fn (): ?array => $this->read($provider, $environment),
-            null,
-            $this->connection,
-        );
+        // With the gate off the settings model owns its storage, so there is no table of ours to
+        // look for: the model decides what is reachable, and read() already treats a throw as
+        // "nothing stored".
+        $values = $this->guardTable
+            ? $this->database->whenTable(
+                $this->table,
+                fn (): ?array => $this->read($provider, $environment),
+                null,
+                $this->connection,
+            )
+            : $this->read($provider, $environment);
 
         if ($values === null || $values === []) {
             // A reachable database with no row for this provider.
@@ -56,7 +62,10 @@ final readonly class DatabaseCredentialStore implements CredentialStore
             // provider off would find it still working, quietly served by whatever secret is
             // still sitting in `.env`. Which of those is correct depends on whether the table is
             // the source of truth or a convenience, and only the operator knows that.
-            return $this->absentRowDisables && $this->database->hasTable($this->table, $this->connection)
+            //
+            // Without the table gate nothing can tell an empty store from an unreachable one, so an
+            // absent row never disables: guessing wrong would switch protection off.
+            return $this->guardTable && $this->absentRowDisables && $this->database->hasTable($this->table, $this->connection)
                 ? Credentials::missing()
                 : null;
         }
