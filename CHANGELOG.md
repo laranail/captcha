@@ -9,6 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `MappedSettings`, a `ProvidesCaptchaSettings` implementation for settings rows whose names the
+  package cannot derive. The existing recipe covers a key computed from the provider, environment and
+  credential name; an application older than its captcha usually has rows under names that compute
+  from nothing — `recaptcha_site_secret` has no derivable link to the provider `recaptcha-v3` and the
+  key `secret`. Bind it with a row map and a reader closure and point
+  `credentials.database.model` at it, so the per-application class becomes a map. Two providers may
+  share one pair of rows, which reCAPTCHA's generations usually should; a row name containing
+  `{environment}` has the resolved environment substituted in, and one without answers for every
+  environment.
+
 - Vendor attribution, resolved as one decision rather than two switches. `laranail.captcha.branding`
   carries `notice` (`auto` | `always` | `never`), `hide_badge` and `class`; `auto` renders the
   notice exactly when hiding the badge creates the obligation, so a default install renders nothing

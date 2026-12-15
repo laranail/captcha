@@ -35,6 +35,58 @@ Your method must not throw. It is called on the login path, so an exception ther
 login; the package guards against it anyway, but a store that raises is a store that silently stops
 being consulted.
 
+## When the row names cannot be derived
+
+The method above works because the key can be *computed* from the provider, the environment and the
+credential name. In an application that existed before its captcha did, it usually cannot: the rows
+are already there under names nobody would choose today, and nothing connects `recaptcha_site_secret`
+to the provider `recaptcha-v3` and the key `secret`. Those names can only be mapped.
+
+`MappedSettings` is that mapping, so the per-application class is a map rather than a class:
+
+```php
+use Simtabi\Laranail\Captcha\Credentials\MappedSettings;
+use Simtabi\Laranail\Captcha\Enums\Provider;
+
+$this->app->singleton(MappedSettings::class, fn (): MappedSettings => new MappedSettings(
+    rows: [
+        // @credential-literal-exempt: settings row names, not credentials
+        Provider::ReCaptchaV3->value => ['site_key' => 'recaptcha_site_key', 'secret' => 'recaptcha_site_secret'],
+        // @credential-literal-exempt: settings row names, not credentials
+        Provider::ReCaptchaV2->value => ['site_key' => 'recaptcha_site_key', 'secret' => 'recaptcha_site_secret'],
+    ],
+    reader: fn (string $row): mixed => Setting::get($row),
+));
+```
+
+```php
+'credentials' => [
+    'database' => [
+        'enabled' => true,
+        'model'   => \Simtabi\Laranail\Captcha\Credentials\MappedSettings::class,
+        'table'   => 'settings',
+    ],
+],
+```
+
+The container binding is how the arguments arrive — the package resolves the configured model with
+`$app->make()` on a class string, so a class taking constructor arguments has to be bound before it
+can be named there.
+
+Three things are easy to get wrong, and each fails by quietly serving the wrong source rather than
+by erroring:
+
+- **Set `table` to the table the rows actually live in.** Every read is gated on that table
+  existing. Left at the default while reading from somewhere else, the guard answers "no table", the
+  store returns null, and the chain falls through to config — a working captcha served from `.env`,
+  with the operator's stored keys never consulted and nothing logged.
+- **Map every generation you offer.** An admin screen that has only ever written one pair of keys
+  does not grow a second one because an operator switched from v2 to v3, so point both at the same
+  rows. A map missing the generation they switched to reads as "no keys stored".
+- **Name rows per environment only if they are.** A row name containing `{environment}` has the
+  resolved environment substituted in; without it the same row answers for every environment, which
+  is what an application holding one pair of keys wants.
+
 See [Credentials](../credentials.md).
 
 ---
