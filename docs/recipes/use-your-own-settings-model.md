@@ -56,6 +56,7 @@ $this->app->singleton(MappedSettings::class, fn (): MappedSettings => new Mapped
         Provider::ReCaptchaV2->value => ['site_key' => 'recaptcha_site_key', 'secret' => 'recaptcha_site_secret'],
     ],
     reader: fn (string $row): mixed => Setting::get($row),
+    enabledRow: 'recaptcha_enabled',
 ));
 ```
 
@@ -86,6 +87,30 @@ by erroring:
 - **Name rows per environment only if they are.** A row name containing `{environment}` has the
   resolved environment substituted in; without it the same row answers for every environment, which
   is what an application holding one pair of keys wants.
+
+### The on/off switch from the same rows
+
+`MappedSettings` also answers `ProvidesCaptchaState`, so the tick an admin screen stores beside the
+keys can turn captcha on and off without a deploy. Pass `enabledRow` and nothing else changes:
+`credentials.database.model` already names the class, and the package offers it to the switch as well
+as to the credential store.
+
+- **A value that is plainly a yes or a no is an answer.** `true`, `1`, `'1'`, `'true'`, `'on'`,
+  `'yes'` are on; `false`, `0`, `'0'`, `'false'`, `'off'`, `'no'` are off, in any case and with
+  padding.
+- **Anything else is no opinion**, and the decision falls to `laranail.captcha.enabled`: a row never
+  written, a blank field, `'maybe'`, a number other than 0 and 1, a list. That direction is
+  deliberate. A store that cannot answer must never be the thing that disables protection, so a
+  value the class cannot read as a yes or a no is treated as no answer rather than as "off". A blank
+  string is no opinion here although it is an answer for a credential: a credential left blank is an
+  operator's decision about that credential, whereas a switch left blank is a form saved without the
+  box being touched.
+- **The default is yours to choose.** An application whose admin screen starts with captcha off sets
+  `laranail.captcha.enabled` to `false`, so a row never written reads as off and the operator's tick
+  switches it on. The shipped default is on.
+- **A reader that can run before its table exists should answer null itself.** The switch is not gated
+  on the table the way the credential store is, so a reader that throws is caught and logged on every
+  request until the table is there.
 
 See [Credentials](../credentials.md).
 
