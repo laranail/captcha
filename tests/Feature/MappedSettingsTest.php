@@ -2,11 +2,17 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Validator;
 use Simtabi\Laranail\Captcha\Enums\Provider;
+use Simtabi\Laranail\Captcha\Support\CaptchaState;
 use Simtabi\Laranail\Captcha\Enums\CredentialSource;
+use Simtabi\Laranail\Captcha\Services\CaptchaService;
 use Simtabi\Laranail\Captcha\Contracts\CredentialStore;
 use Simtabi\Laranail\Captcha\Credentials\MappedSettings;
+use Simtabi\Laranail\Captcha\Rules\Captcha as CaptchaRule;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
+use Simtabi\Laranail\Captcha\Contracts\ProvidesCaptchaState;
 
 /**
  * Settings rows whose names the package cannot derive.
@@ -192,4 +198,166 @@ it('does not fail the login path when the reader throws', function (): void {
 
     expect($credentials?->siteKey)->toBe('config-site-key')
         ->and($credentials?->source)->toBe(CredentialSource::Config);
+});
+
+// ---------------------------------------------------------------------------
+// The on/off switch, answered from the same rows
+// ---------------------------------------------------------------------------
+
+// The row that holds the tick. Like the credential rows above it is a settings row name, and what the
+// tests below pin is that this exact name is the one read.
+const MAPPED_ENABLED_ROW = 'recaptcha_enabled';
+
+/** @param array<string, mixed> $store */
+function mappedWithSwitch(array $store, ?string $enabledRow = MAPPED_ENABLED_ROW): MappedSettings
+{
+    return new MappedSettings(
+        rows: rows(),
+        reader: fn (string $row): mixed => $store[$row] ?? null,
+        enabledRow: $enabledRow,
+    );
+}
+
+/** Config is read when the services are built, so a changed setting needs the instances dropped. */
+function rebuildMappedState(): void
+{
+    app()->forgetScopedInstances();
+    app()->forgetInstance(CaptchaService::class);
+    app()->forgetInstance(CredentialStore::class);
+    app()->forgetInstance(CaptchaState::class);
+}
+
+it('answers the switch contract as well as the credential one', function (): void {
+    // The provider resolves the configured model and offers it to CaptchaState only when it is a
+    // ProvidesCaptchaState, and a model that is not is silently treated as having no opinion.
+    // So losing this interface would not fail loudly anywhere; it would just stop the switch.
+    expect(mappedWithSwitch([]))->toBeInstanceOf(ProvidesCaptchaState::class);
+});
+
+it('reads the enabled row as a plain yes or no', function (): void {
+    expect(mappedWithSwitch([MAPPED_ENABLED_ROW => true])->captchaEnabled('default'))->toBeTrue()
+        ->and(mappedWithSwitch([MAPPED_ENABLED_ROW => false])->captchaEnabled('default'))->toBeFalse();
+});
+
+it('reads every ordinary spelling of a stored tick', function (mixed $stored, bool $expected): void {
+    // An admin form stores whatever the checkbox posted, and the settings layer may or may not cast
+    // it, so the same switch arrives as a boolean, an integer or text depending on the store.
+    expect(mappedWithSwitch([MAPPED_ENABLED_ROW => $stored])->captchaEnabled('default'))->toBe($expected);
+})->with([
+    'bool true'  => [true, true],
+    'int 1'      => [1, true],
+    'string 1'   => ['1', true],
+    'true'       => ['true', true],
+    'on'         => ['on', true],
+    'yes'        => ['yes', true],
+    'padded'     => [' TRUE ', true],
+    'bool false' => [false, false],
+    'int 0'      => [0, false],
+    'string 0'   => ['0', false],
+    'false'      => ['false', false],
+    'off'        => ['off', false],
+    'no'         => ['no', false],
+]);
+
+it('has no opinion about a value it cannot read as a yes or a no', function (mixed $stored): void {
+    // Null, not false: the contract says a store that cannot answer must never be the thing that
+    // disables protection, and a value this class cannot read is a store that cannot answer.
+    expect(mappedWithSwitch([MAPPED_ENABLED_ROW => $stored])->captchaEnabled('default'))->toBeNull();
+})->with([
+    'never written' => [null],
+    'blank'         => [''],
+    'whitespace'    => ['   '],
+    'maybe'         => ['maybe'],
+    'two'           => [2],
+    'negative'      => [-1],
+    'float'         => [1.0],
+    'list'          => [[true]],
+]);
+
+it('has no opinion at all when no enabled row was configured', function (): void {
+    // A row named recaptcha_enabled sits in the store, but the application never said the switch
+    // lives there, so this class must not go looking.
+    expect(mappedWithSwitch([MAPPED_ENABLED_ROW => false], enabledRow: null)->captchaEnabled('default'))
+        ->toBeNull();
+});
+
+it('expands the environment placeholder in the enabled row', function (): void {
+    $settings = mappedWithSwitch(
+        ['recaptcha_staging_enabled' => false, 'recaptcha_production_enabled' => true],
+        'recaptcha_{environment}_enabled',
+    );
+
+    expect($settings->captchaEnabled('staging'))->toBeFalse()
+        ->and($settings->captchaEnabled('production'))->toBeTrue()
+        ->and($settings->captchaEnabled('local'))->toBeNull();
+});
+
+/**
+ * Wire MappedSettings as the model, the way an application's provider does, and ask the package.
+ *
+ * Going through CaptchaService is the point: a test that calls captchaEnabled() directly passes
+ * whether or not the package ever asks, and this wiring fails silently when it is wrong.
+ */
+function wireMappedSwitch(array $store, bool $configDefault, ?Closure $reader = null): void
+{
+    app()->singleton(MappedSettings::class, fn (): MappedSettings => new MappedSettings(
+        rows: rows(),
+        reader: $reader ?? fn (string $row): mixed => $store[$row] ?? null,
+        enabledRow: MAPPED_ENABLED_ROW,
+    ));
+
+    config()->set('laranail.captcha.enabled', $configDefault);
+    config()->set('laranail.captcha.credentials.database.enabled', true);
+    config()->set('laranail.captcha.credentials.database.model', MappedSettings::class);
+    rebuildMappedState();
+}
+
+it('lets a stored tick switch captcha on against a config default of off', function (): void {
+    wireMappedSwitch([MAPPED_ENABLED_ROW => true], configDefault: false);
+
+    expect(app(CaptchaService::class)->isEnabled())->toBeTrue();
+});
+
+it('lets a stored tick switch captcha off against a config default of on', function (): void {
+    wireMappedSwitch([MAPPED_ENABLED_ROW => false], configDefault: true);
+
+    expect(app(CaptchaService::class)->isEnabled())->toBeFalse();
+});
+
+it('falls back to the config default when the row was never written', function (bool $default): void {
+    wireMappedSwitch([], configDefault: $default);
+
+    expect(app(CaptchaService::class)->isEnabled())->toBe($default);
+})->with([[true], [false]]);
+
+it('falls back to the config default, and stays on, when the reader throws', function (): void {
+    // The one that matters most. A settings table that is missing, or a database that is down, must
+    // not be able to disable bot protection.
+    wireMappedSwitch([], configDefault: true, reader: function (string $row): mixed {
+        throw new RuntimeException('the settings table is not there');
+    });
+
+    expect(app(CaptchaService::class)->isEnabled())->toBeTrue();
+});
+
+it('passes the rule without asking a provider once the stored tick is off', function (): void {
+    // What switching it off buys an operator mid-outage: no deploy, and no request to a provider
+    // that may be the thing that is down. An unmatched request fails the test.
+    Http::preventStrayRequests();
+    wireMappedSwitch([MAPPED_ENABLED_ROW => false], configDefault: true);
+
+    $validator = Validator::make(['captcha' => ''], ['captcha' => [CaptchaRule::for('login')]]);
+
+    expect($validator->passes())->toBeTrue();
+});
+
+it('still refuses an empty response once the stored tick is on', function (): void {
+    // The other half of the pair, and the proof the previous test did not pass for some unrelated
+    // reason: the same rule and the same empty response, with only the stored tick changed.
+    Http::preventStrayRequests();
+    wireMappedSwitch([MAPPED_ENABLED_ROW => true], configDefault: false);
+
+    $validator = Validator::make(['captcha' => ''], ['captcha' => [CaptchaRule::for('login')]]);
+
+    expect($validator->passes())->toBeFalse();
 });

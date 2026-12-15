@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `MappedSettings` answers `ProvidesCaptchaState` as well, from an optional `enabledRow`, so the tick
+  an application's admin screen already stores beside its keys can switch captcha on and off without a
+  deploy, and an application no longer has to copy that row into config at boot. Only a value that is
+  plainly a yes or a no is an answer (`true`, `1`, `'on'`, `'no'` and the like); anything else is no
+  opinion and falls to `laranail.captcha.enabled`, so a value the class cannot read can never be the
+  thing that disables protection. A blank string is deliberately no opinion rather than false. The row
+  name takes the same `{environment}` placeholder as the credential rows.
 - `MappedSettings`, a `ProvidesCaptchaSettings` implementation for settings rows whose names the
   package cannot derive. The existing recipe covers a key computed from the provider, environment and
   credential name; an application older than its captcha usually has rows under names that compute
