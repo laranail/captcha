@@ -81,6 +81,15 @@ return [
             'table'      => 'captcha_settings',
             'connection' => null,
 
+            // Whether a missing `table` ends the lookup. True, the default, is right for the shipped
+            // model: before `migrate` there is no table, and the guard answers "no" without a query.
+            // Set it false when `model` keeps its rows somewhere this package cannot name: a settings
+            // store that is not one plain table, or a table that may be dropped later. The model then
+            // answers for itself, and a model that throws is read as "nothing stored". With the gate
+            // off, `row_absent_means => disabled` has no effect, because an empty store cannot be told
+            // from an unreachable one.
+            'guard_table' => true,
+
             // What a reachable database with no matching row means.
             //
             // fall_through — treat it as unset and continue to config. The usual case.

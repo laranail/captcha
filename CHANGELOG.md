@@ -7,6 +7,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `credentials.database.guard_table`, default `true`. The credential store ends the lookup when
+  `credentials.database.table` does not exist, which is right for the shipped model and wrong for a
+  settings model whose rows live somewhere this package cannot name, or in a table that may be dropped
+  later: the stored keys were then never read, and nothing was logged. With the option set to `false`
+  the model answers for itself, and one that throws is read as "nothing stored". With the gate off,
+  `row_absent_means => disabled` has no effect, because an empty store cannot be told from an
+  unreachable one.
+
 ## [0.1.1] - 2026-12-14
 
 ### Added
