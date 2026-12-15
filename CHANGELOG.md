@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-15
+
 ### Added
 
 - `credentials.database.guard_table`, default `true`. The credential store ends the lookup when
