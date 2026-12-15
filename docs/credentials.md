@@ -50,6 +50,14 @@ break every request are answered with "nothing here" and no log line: a fresh cl
 `migrate`, a CI container with no database, and the `migrate` run itself — where the table being
 read does not exist yet and the boot running the migration is the boot that would query it.
 
+That guard is the `credentials.database.table` check: a missing table ends the lookup. It is right for
+the shipped model, and wrong for a model whose rows live in a store this package cannot name, or in a
+table that may be dropped later, because the lookup then ends at a table nothing reads. Set
+`credentials.database.guard_table` to `false` for those models: the model answers for itself, and one
+that throws is read as "nothing stored". With the gate off, `row_absent_means => disabled` has no
+effect, because an empty store cannot be told from an unreachable one and guessing wrong would switch
+protection off.
+
 A value written under a different `APP_KEY` also degrades to config rather than raising. A key
 rotation must not turn every login into a 500, because the fix for that is a migration you cannot
 run through an application that will not boot.

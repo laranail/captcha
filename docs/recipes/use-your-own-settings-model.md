@@ -80,7 +80,9 @@ by erroring:
 - **Set `table` to the table the rows actually live in.** Every read is gated on that table
   existing. Left at the default while reading from somewhere else, the guard answers "no table", the
   store returns null, and the chain falls through to config — a working captcha served from `.env`,
-  with the operator's stored keys never consulted and nothing logged.
+  with the operator's stored keys never consulted and nothing logged. If the rows do not live in one
+  table you can name, or the table may be dropped later, set `credentials.database.guard_table` to
+  `false` instead: the gate is skipped and the model answers for itself.
 - **Map every generation you offer.** An admin screen that has only ever written one pair of keys
   does not grow a second one because an operator switched from v2 to v3, so point both at the same
   rows. A map missing the generation they switched to reads as "no keys stored".
