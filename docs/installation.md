@@ -71,9 +71,12 @@ the reference implementation, which is a stronger guarantee than depending on it
 
 ## If Composer serves you a stale version
 
-Pre-1.0 this family keeps one `v0.1.0` tag per repository and *moves* it, so `^0.1` consumers pick
-up changes on their next `composer update`. Composer caches VCS clones by ref, so a moved tag can
-resolve to what you fetched last time:
+This package used to keep one `v0.1.0` tag and *move* it. It was moved three times before 0.1.1
+(`a89afe3`, `e12a8eb`, `0d00902`), so a lock written against `v0.1.0` may hold different code from a
+fresh install of the same version, and nothing in the version string tells them apart. From `v0.1.1`
+each change gets a new number, and `^0.1` consumers pick it up on their next `composer update`.
+Composer caches VCS clones by ref, so an install made before a move can resolve to what you fetched
+last time:
 
 ```bash
 composer clear-cache

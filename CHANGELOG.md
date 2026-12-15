@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
 ### Added
 
 - `MappedSettings` answers `ProvidesCaptchaState` as well, from an optional `enabledRow`, so the tick
@@ -74,6 +76,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Releases are numbered from here. `v0.1.0` was moved three times before this release (`a89afe3`,
+  `e12a8eb`, `0d00902`), so the same version string named different code at different times; a lock
+  written against it keeps working because the old commits still exist, but nothing in the version
+  told two installs apart. `0.1.1` is `0d00902` plus this entry and the documentation change, and
+  further changes get new numbers instead of a moved tag.
 - `LICENSE` is the plain MIT text with every copyright line, so GitHub and Packagist detect it as MIT; the attribution prose moved to `attribution.md`.
 - **Test credentials are generated at run time.** The provider secrets the suite configured as
   literals are now `TestCredentials::secret('<purpose>')`, so no literal a secret scanner would
