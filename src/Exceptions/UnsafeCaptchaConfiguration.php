@@ -31,6 +31,15 @@ final class UnsafeCaptchaConfiguration extends RuntimeException
         ));
     }
 
+    public static function demoCredentialsInProduction(string $environment): self
+    {
+        return new self(sprintf(
+            'Demo captcha credentials are the providers\' published test keys, which verify every token, '
+            . 'and are not seeded into the [%s] environment.',
+            $environment,
+        ));
+    }
+
     public static function nullProviderInProduction(): self
     {
         return new self(

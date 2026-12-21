@@ -6,6 +6,7 @@ namespace Simtabi\Laranail\Captcha\Actions;
 
 use Simtabi\Laranail\Captcha\Enums\Provider;
 use Simtabi\Laranail\Captcha\Enums\CredentialSource;
+use Simtabi\Laranail\Captcha\Credentials\TestKeyCredentialStore;
 use Simtabi\Laranail\Captcha\ValueObjects\Credentials;
 use Simtabi\Laranail\Captcha\Exceptions\UnsafeCaptchaConfiguration;
 
@@ -45,9 +46,29 @@ final readonly class GuardProductionSafety
             throw UnsafeCaptchaConfiguration::nullProviderInProduction();
         }
 
-        if ($credentials->source === CredentialSource::TestKeys) {
+        // The published pair is worthless wherever it was read from. A demo seeder copies it into a
+        // database row, where its source is no longer TestKeys, so the source alone cannot be trusted.
+        if (
+            $credentials->source === CredentialSource::TestKeys
+            || $this->isPublishedPair($provider, $credentials, $environment)
+        ) {
             throw UnsafeCaptchaConfiguration::testKeysInProduction($provider);
         }
+    }
+
+    /**
+     * Whether the keys are the vendor's published pair, whatever source supplied them.
+     *
+     * Asks the test-key store itself, with the environment forced into its allow-list, so there is
+     * one list of published keys and it lives in that store.
+     */
+    private function isPublishedPair(Provider $provider, Credentials $credentials, string $environment): bool
+    {
+        $published = (new TestKeyCredentialStore(true, [$environment]))->get($provider, $environment);
+
+        return $published !== null
+            && $published->siteKey === $credentials->siteKey
+            && $published->secret === $credentials->secret;
     }
 
     public function isProduction(string $environment): bool

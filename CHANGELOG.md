@@ -7,7 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `SeedDemoCredentials` writes each mapped provider's published test keys into a host's own settings
+  rows, using the same row map as `MappedSettings`. It leaves rows that already hold a value and
+  refuses production.
+
 ### Fixed
+
+- `GuardProductionSafety` now refuses the published test keys in production wherever they were read
+  from. A demo seeder copies them into a database row, where the recorded source is no longer
+  `TestKeys`, so the source alone could not catch them.
 
 - The README sent vulnerability reports to `opensource@simtabi.com`, the community inbox. It now names
   `security@simtabi.com`, the dedicated disclosure address.

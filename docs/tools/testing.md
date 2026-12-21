@@ -27,6 +27,16 @@ it('rejects a registration without a captcha', function () {
 
 That test passes because the rule is implicit. If it ever starts failing, the bypass is back.
 
+## Seeding demo credentials
+
+`SeedDemoCredentials` fills a host's own settings rows with each provider's published test keys, so a
+fresh install has working demo values per provider. Pass the same row map `MappedSettings` takes, a
+reader and a writer for the host's store, and the environment. Rows that already hold a value are
+left alone, providers that publish no keys (Friendly Captcha, Arkose, Enterprise) are skipped, and a
+production environment throws `UnsafeCaptchaConfiguration` before anything is written. The production
+guard also recognises the published pair by value, so a copy that reaches a database row in
+production still refuses to verify.
+
 ## Asserting what was verified
 
 ```php
