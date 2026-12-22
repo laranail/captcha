@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-22
+
 ### Added
 
 - `SeedDemoCredentials` writes each mapped provider's published test keys into a host's own settings
