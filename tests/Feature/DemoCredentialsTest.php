@@ -19,6 +19,7 @@ use Simtabi\Laranail\Captcha\Exceptions\UnsafeCaptchaConfiguration;
  */
 function demoRows(): array
 {
+    // @credential-literal-exempt: settings row names the seeder writes into, not credentials
     $rows = static fn (string $name): array => ['site_key' => "{$name}_site", 'secret' => "{$name}_value"];
 
     return [
