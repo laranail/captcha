@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Simtabi\Laranail\Captcha\Actions\GuardProductionSafety;
-use Simtabi\Laranail\Captcha\Actions\SeedDemoCredentials;
-use Simtabi\Laranail\Captcha\Credentials\TestKeyCredentialStore;
-use Simtabi\Laranail\Captcha\Enums\CredentialSource;
 use Simtabi\Laranail\Captcha\Enums\Provider;
-use Simtabi\Laranail\Captcha\Exceptions\UnsafeCaptchaConfiguration;
+use Simtabi\Laranail\Captcha\Enums\CredentialSource;
 use Simtabi\Laranail\Captcha\ValueObjects\Credentials;
+use Simtabi\Laranail\Captcha\Actions\SeedDemoCredentials;
+use Simtabi\Laranail\Captcha\Actions\GuardProductionSafety;
+use Simtabi\Laranail\Captcha\Credentials\TestKeyCredentialStore;
+use Simtabi\Laranail\Captcha\Exceptions\UnsafeCaptchaConfiguration;
 
 /**
  * Demo credentials: the published test keys, seeded per provider, and never trusted in production.
@@ -22,10 +22,10 @@ function demoRows(): array
     $rows = static fn (string $name): array => ['site_key' => "{$name}_site", 'secret' => "{$name}_value"];
 
     return [
-        Provider::Turnstile->value => $rows('turnstile'),
+        Provider::Turnstile->value   => $rows('turnstile'),
         Provider::ReCaptchaV2->value => $rows('recaptcha'),
         Provider::ReCaptchaV3->value => $rows('recaptcha'),
-        Provider::Arkose->value => $rows('arkose'),
+        Provider::Arkose->value      => $rows('arkose'),
     ];
 }
 
@@ -71,7 +71,7 @@ it('leaves a row an operator already filled', function (): void {
 it('is refused in production, and writes nothing', function (): void {
     $store = [];
 
-    expect(fn () => seedInto($store, 'production'))->toThrow(UnsafeCaptchaConfiguration::class)
+    expect(fn (): array => seedInto($store, 'production'))->toThrow(UnsafeCaptchaConfiguration::class)
         ->and($store)->toBe([]);
 });
 
@@ -84,7 +84,7 @@ it('refuses to verify with the published pair in production, whichever source ho
 
     // The negative control: the same source with a different pair passes, so the guard is judging
     // the keys and not the source.
-    $own = new Credentials($keys['site_key'], $keys['secret'].'x', CredentialSource::Database);
+    $own = new Credentials($keys['site_key'], $keys['secret'] . 'x', CredentialSource::Database);
     (new GuardProductionSafety)(Provider::Turnstile, $own, 'production');
 
     // And the same published pair is fine outside production.

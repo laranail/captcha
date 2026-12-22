@@ -6,8 +6,8 @@ namespace Simtabi\Laranail\Captcha\Actions;
 
 use Simtabi\Laranail\Captcha\Enums\Provider;
 use Simtabi\Laranail\Captcha\Enums\CredentialSource;
-use Simtabi\Laranail\Captcha\Credentials\TestKeyCredentialStore;
 use Simtabi\Laranail\Captcha\ValueObjects\Credentials;
+use Simtabi\Laranail\Captcha\Credentials\TestKeyCredentialStore;
 use Simtabi\Laranail\Captcha\Exceptions\UnsafeCaptchaConfiguration;
 
 /**
@@ -56,6 +56,11 @@ final readonly class GuardProductionSafety
         }
     }
 
+    public function isProduction(string $environment): bool
+    {
+        return in_array(strtolower($environment), $this->productionEnvironments, true);
+    }
+
     /**
      * Whether the keys are the vendor's published pair, whatever source supplied them.
      *
@@ -66,13 +71,8 @@ final readonly class GuardProductionSafety
     {
         $published = (new TestKeyCredentialStore(true, [$environment]))->get($provider, $environment);
 
-        return $published !== null
+        return $published instanceof Credentials
             && $published->siteKey === $credentials->siteKey
             && $published->secret === $credentials->secret;
-    }
-
-    public function isProduction(string $environment): bool
-    {
-        return in_array(strtolower($environment), $this->productionEnvironments, true);
     }
 }

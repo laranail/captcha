@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\Captcha\Actions;
 
 use Closure;
-use Simtabi\Laranail\Captcha\Credentials\TestKeyCredentialStore;
 use Simtabi\Laranail\Captcha\Enums\Provider;
+use Simtabi\Laranail\Captcha\ValueObjects\Credentials;
+use Simtabi\Laranail\Captcha\Credentials\TestKeyCredentialStore;
 use Simtabi\Laranail\Captcha\Exceptions\UnsafeCaptchaConfiguration;
 
 /**
@@ -46,7 +47,7 @@ final readonly class SeedDemoCredentials
                 ? null
                 : (new TestKeyCredentialStore(true, [$environment]))->get($provider, $environment);
 
-            if ($credentials === null) {
+            if (! $credentials instanceof Credentials) {
                 continue;
             }
 
