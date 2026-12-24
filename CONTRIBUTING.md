@@ -66,5 +66,5 @@ the widget markup, or the challenge endpoint. For those:
    bodies all mean *not verified*.
 3. Never interpolate a secret into an exception message, a log line, or rendered output.
 
-Report vulnerabilities privately to `opensource@simtabi.com` — see [SECURITY.md](SECURITY.md), never
+Report vulnerabilities privately to `security@simtabi.com` — see [SECURITY.md](SECURITY.md), never
 in a public issue or pull request.
