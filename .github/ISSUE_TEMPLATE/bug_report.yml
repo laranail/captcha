@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Never include a real site key or secret. Redact them.
-        Security vulnerabilities go to `opensource@simtabi.com`, not here.
+        Security vulnerabilities go to `security@simtabi.com`, not here.
 
   - type: input
     id: version

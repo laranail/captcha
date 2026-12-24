@@ -113,7 +113,7 @@ block real users during an unrelated network problem.
 
 ## Reporting
 
-Privately to `opensource@simtabi.com`. See [SECURITY.md](../SECURITY.md) for scope.
+Privately to `security@simtabi.com`. See [SECURITY.md](../SECURITY.md) for scope.
 
 ---
 
