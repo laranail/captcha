@@ -85,7 +85,9 @@ Each vendor's published always-pass keys, used in `local` and `testing` when a p
 credentials, so a fresh checkout works before anyone has signed up for anything.
 
 They verify **everything**, so they are refused in production regardless of configuration — and
-production is decided by a configurable list rather than by trusting `app()->environment()` alone.
+production fails closed: only `non_production_environments` (`local` and `testing` by default) are
+treated as safe, while custom deployment names such as `codecanyon`, `live` and `staging` count as
+production.
 
 ## Seeing what resolved
 

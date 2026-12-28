@@ -39,6 +39,19 @@ it('fails the doctor when production would accept every submission', function ()
     $this->artisan('laranail::captcha.doctor')->assertFailed();
 });
 
+it('fails the doctor for an unknown provider in a custom live environment', function (): void {
+    app()->detectEnvironment(fn (): string => 'codecanyon');
+    config()->set('laranail.captcha.provider', 'not-a-provider');
+    config()->set('laranail.captcha.providers.null.allow_in_production', true);
+    config()->set('laranail.captcha.verification.allowed_hostnames', ['example.com']);
+
+    app()->forgetInstance(CredentialStore::class);
+
+    $this->artisan('laranail::captcha.doctor')
+        ->expectsOutputToContain('not-a-provider')
+        ->assertFailed();
+});
+
 it('fails when hostname enforcement is on with nothing to compare against', function (): void {
     // A hosted provider, where the check means something: the site key is public, so anyone can
     // host your form and collect tokens that verify here.

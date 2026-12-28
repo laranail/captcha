@@ -85,6 +85,17 @@ final class DoctorCommand extends Command
             $problems[] = "The [{$provider->value}] provider has no usable credentials in [{$environment}].";
         }
 
+        $configuredProvider = $config->string('provider', Provider::Math->value);
+
+        if ($guard->isProduction($environment) && Provider::tryFrom($configuredProvider) === null) {
+            $problems[] = "The configured provider [{$configuredProvider}] is not a known provider; "
+                . 'production refuses to fall back to the null provider. Set laranail.captcha.provider '
+                . 'to one of: ' . implode(', ', array_map(
+                    static fn (Provider $case): string => $case->value,
+                    Provider::cases(),
+                )) . '.';
+        }
+
         // The headline check, and the one nobody thinks to make: an application running on keys
         // that verify every token looks perfectly configured from every other angle.
         if ($guard->isProduction($environment) && ! $source->isProductionSafe()) {
