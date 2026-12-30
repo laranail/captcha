@@ -194,6 +194,8 @@ final class CaptchaServiceProvider extends PackageServiceProvider
                 productionEnvironments: $config->strings('production_environments')
                     ?: ['production', 'prod'],
                 allowNullInProduction: $config->bool('providers.null.allow_in_production'),
+                nonProductionEnvironments: $config->strings('non_production_environments')
+                    ?: ['local', 'testing'],
             );
         });
 
@@ -222,10 +224,13 @@ final class CaptchaServiceProvider extends PackageServiceProvider
 
         $this->app->singleton(CaptchaService::class, static function (Application $app): CaptchaService {
             $config = new CaptchaConfig($app->make(Repository::class));
+            // Null when unset: `CAPTCHA_PROVIDER=null` reaches config as PHP null, which must stay the
+            // null provider rather than read as some default.
+            $configuredProvider = $config->stringOrNull('provider');
 
             return new CaptchaService(
                 factory: $app->make(AdapterFactory::class),
-                provider: self::resolveProvider($config),
+                provider: self::resolveProvider($configuredProvider),
                 resolveCredentials: $app->make(ResolveCredentials::class),
                 guard: $app->make(GuardProductionSafety::class),
                 replayGuard: $app->make(ReplayGuard::class),
@@ -234,6 +239,7 @@ final class CaptchaServiceProvider extends PackageServiceProvider
                 events: $app->make(Dispatcher::class),
                 logger: $app->make(LoggerInterface::class),
                 state: $app->make(CaptchaState::class),
+                configuredProvider: $configuredProvider,
             );
         });
 
@@ -354,14 +360,14 @@ final class CaptchaServiceProvider extends PackageServiceProvider
         );
     }
 
-    private static function resolveProvider(CaptchaConfig $config): Provider
+    private static function resolveProvider(?string $configured): Provider
     {
-        $configured = $config->stringOrNull('provider');
-
         // An unknown name falls back to the null provider rather than throwing at boot. Throwing
-        // here takes the whole application down for a typo in a config file; the null provider is
-        // refused in production anyway, so the failure still surfaces — as blocked submissions and
-        // a logged error, not a white screen.
+        // here takes the whole application down for a typo in a config file. `CaptchaService`
+        // keeps the configured name as well, so in production `GuardProductionSafety` refuses the
+        // invalid name itself — even when the null provider is explicitly allowed — and fails
+        // closed with a logged error rather than a white screen. Outside production the fallback
+        // keeps local development and tests forgiving.
         return ($configured !== null ? Provider::tryFrom($configured) : null) ?? Provider::NullProvider;
     }
 

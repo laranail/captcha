@@ -76,6 +76,13 @@ it('is refused in production, and writes nothing', function (): void {
         ->and($store)->toBe([]);
 });
 
+it('is refused in custom live environments by default', function (): void {
+    $store = [];
+
+    expect(fn (): array => seedInto($store, 'codecanyon'))->toThrow(UnsafeCaptchaConfiguration::class)
+        ->and($store)->toBe([]);
+});
+
 it('refuses to verify with the published pair in production, whichever source holds it', function (): void {
     $keys = published(Provider::Turnstile);
     $stored = new Credentials($keys['site_key'], $keys['secret'], CredentialSource::Database);
