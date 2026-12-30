@@ -13,7 +13,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`local` and `testing` by default) are treated as safe, so custom live `APP_ENV` values such as
   `codecanyon`, `live` and `staging` are guarded like production. An unknown configured provider
   in production is validated and refused instead of being accepted as the fallback null provider,
-  even when `providers.null.allow_in_production` is set.
+  even when `providers.null.allow_in_production` is set. An unset provider (`CAPTCHA_PROVIDER=null`)
+  is still the null provider.
+- **Breaking:** an installation whose `APP_ENV` is anything but `local` or `testing` (for example
+  `dev`, `development`, `demo` or `staging`) now refuses the null provider and the published test
+  keys, and demo credential seeding refuses to run there. See [Upgrading](UPGRADING.md).
 
 ## [0.1.3] - 2026-12-22
 

@@ -85,9 +85,13 @@ final class DoctorCommand extends Command
             $problems[] = "The [{$provider->value}] provider has no usable credentials in [{$environment}].";
         }
 
-        $configuredProvider = $config->string('provider', Provider::Math->value);
+        $configuredProvider = $config->stringOrNull('provider');
 
-        if ($guard->isProduction($environment) && Provider::tryFrom($configuredProvider) === null) {
+        if (
+            $guard->isProduction($environment)
+            && $configuredProvider !== null
+            && Provider::tryFrom($configuredProvider) === null
+        ) {
             $problems[] = "The configured provider [{$configuredProvider}] is not a known provider; "
                 . 'production refuses to fall back to the null provider. Set laranail.captcha.provider '
                 . 'to one of: ' . implode(', ', array_map(

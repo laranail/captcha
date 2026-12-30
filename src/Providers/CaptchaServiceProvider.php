@@ -224,7 +224,9 @@ final class CaptchaServiceProvider extends PackageServiceProvider
 
         $this->app->singleton(CaptchaService::class, static function (Application $app): CaptchaService {
             $config = new CaptchaConfig($app->make(Repository::class));
-            $configuredProvider = $config->string('provider', Provider::Math->value);
+            // Null when unset: `CAPTCHA_PROVIDER=null` reaches config as PHP null, which must stay the
+            // null provider rather than read as some default.
+            $configuredProvider = $config->stringOrNull('provider');
 
             return new CaptchaService(
                 factory: $app->make(AdapterFactory::class),
@@ -358,7 +360,7 @@ final class CaptchaServiceProvider extends PackageServiceProvider
         );
     }
 
-    private static function resolveProvider(string $configured): Provider
+    private static function resolveProvider(?string $configured): Provider
     {
         // An unknown name falls back to the null provider rather than throwing at boot. Throwing
         // here takes the whole application down for a typo in a config file. `CaptchaService`
@@ -366,7 +368,7 @@ final class CaptchaServiceProvider extends PackageServiceProvider
         // invalid name itself — even when the null provider is explicitly allowed — and fails
         // closed with a logged error rather than a white screen. Outside production the fallback
         // keeps local development and tests forgiving.
-        return Provider::tryFrom($configured) ?? Provider::NullProvider;
+        return ($configured !== null ? Provider::tryFrom($configured) : null) ?? Provider::NullProvider;
     }
 
     /**

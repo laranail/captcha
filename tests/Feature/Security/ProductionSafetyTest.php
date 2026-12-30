@@ -161,6 +161,22 @@ it('falls back to the null provider for an unknown provider outside production',
         ->and($service->verify('any-token')->passes())->toBeTrue();
 })->with(['local', 'testing']);
 
+it('reads an unset provider as the null provider, not as a default one', function (): void {
+    // `CAPTCHA_PROVIDER=null` in a .env file reaches config as PHP null.
+    config()->set('laranail.captcha.provider');
+    inEnvironment('testing');
+
+    expect(app(CaptchaService::class)->provider())->toBe(Provider::NullProvider);
+});
+
+it('still allows an unset provider in production when the null provider is written down', function (): void {
+    config()->set('laranail.captcha.provider');
+    config()->set('laranail.captcha.providers.null.allow_in_production', true);
+    inEnvironment();
+
+    expect(app(CaptchaService::class)->verify('any-token')->passes())->toBeTrue();
+});
+
 it('treats every environment not explicitly listed as non-production as production', function (): void {
     $guard = new GuardProductionSafety;
 
