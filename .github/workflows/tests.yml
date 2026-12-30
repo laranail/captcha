@@ -135,7 +135,7 @@ jobs:
         run: composer update --prefer-dist --no-interaction --no-progress
 
       - name: Run the suite without the altcha group
-        run: vendor/bin/pest --ci --exclude-group=altcha
+        run: vendor/bin/pest --ci --exclude-group=altcha,live
 
       # Proves absence rather than assuming it. `composer show` exiting zero is the failure:
       # if altcha resolved back in transitively, this job would otherwise pass while testing
