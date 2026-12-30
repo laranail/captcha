@@ -53,9 +53,17 @@ Both are refused in production, and both are refused loudly in the log rather th
   `providers.null.allow_in_production`, so it is a decision in writing rather than an accident.
 - **The published test keys**, which also verify everything.
 
-Production is decided by a configurable list, not by trusting `app()->environment()` alone.
-`APP_ENV` is a deployment name and some products ship it as a feature flag — Worksuite reports
-`codecanyon` on live installations — so a name in neither list would sail past a naive check.
+Production is decided fail-closed, not by trusting `app()->environment()` alone. Only the
+explicitly listed `non_production_environments` (`local` and `testing` by default) are treated as
+safe; every other name — including custom live values such as `codecanyon`, `live` and `staging` —
+counts as production. `APP_ENV` is a deployment name and some products ship it as a feature flag —
+Worksuite reports `codecanyon` on live installations — so a short production allow-list is not
+enough.
+
+An unknown `provider` name falls back to the null provider outside production so a typo does not
+take the application down at boot. In production the configured name itself is validated and
+refused, even when `providers.null.allow_in_production` is set, rather than accepting the fallback
+as a deliberate null-provider choice.
 
 ## Injection
 

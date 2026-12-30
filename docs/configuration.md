@@ -14,8 +14,10 @@ Which of the eleven is active, as a `Provider` enum value. Defaults to `math`: s
 account, no keys. See [Providers](providers.md).
 
 An unknown name falls back to the `null` provider rather than throwing at boot — a typo should not
-take the whole application down — and `null` is refused in production, so the mistake still
-surfaces as blocked submissions and a logged error.
+take the whole application down. Outside production the fallback keeps local development and tests
+forgiving. In production the configured name itself is validated and refused, even when
+`null.allow_in_production` is set, so the mistake surfaces as blocked submissions and a logged
+error rather than a silent accept-everything adapter.
 
 ## `enabled`
 
@@ -89,12 +91,24 @@ form that posts no captcha field at all still fails, because the rule is implici
 the form must keep working without credentials: a local environment, or an application whose
 operators may never set any.
 
-## `production_environments`
+## `production_environments` and `non_production_environments`
 
-Which deployment names count as production, defaulting to `production` and `prod`. A list rather
-than trusting `app()->environment()` alone: `APP_ENV` is a deployment name and some products ship
-it as a feature flag — Worksuite reports `codecanyon` on live installations — so a name in neither
-list would sail past a naive check.
+Production safety fails closed. Only the deployment names in `non_production_environments` —
+`local` and `testing` by default — are treated as safe. Every other name, including custom live
+deployment names such as `codecanyon`, `live` and `staging`, counts as production.
+
+`production_environments` defaults to `production` and `prod` and is checked first, so a name
+listed there always counts as production even if it is also added to the non-production list. Add
+an environment to `non_production_environments` only when it genuinely needs test keys or the null
+provider:
+
+```php
+'non_production_environments' => ['local', 'testing', 'staging'],
+```
+
+A list rather than trusting `app()->environment()` alone: `APP_ENV` is a deployment name and some
+products ship it as a feature flag — Worksuite reports `codecanyon` on live installations — so a
+naive check would let a live site sail past.
 
 ## `logging`
 

@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Production safety now fails closed: only explicitly listed `non_production_environments`
+  (`local` and `testing` by default) are treated as safe, so custom live `APP_ENV` values such as
+  `codecanyon`, `live` and `staging` are guarded like production. An unknown configured provider
+  in production is validated and refused instead of being accepted as the fallback null provider,
+  even when `providers.null.allow_in_production` is set.
+
 ## [0.1.3] - 2026-12-22
 
 ### Added

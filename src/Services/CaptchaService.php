@@ -54,6 +54,12 @@ final class CaptchaService
          * state means enabled, so an older construction site keeps today's behaviour exactly.
          */
         private readonly ?CaptchaState $state = null,
+        /**
+         * The provider name as configured, before an unknown value was mapped to the null
+         * provider. Lets the production guard refuse the typo itself rather than accepting the
+         * fallback as a deliberate null-provider choice.
+         */
+        private readonly ?string $configuredProvider = null,
     ) {}
 
     /**
@@ -240,6 +246,7 @@ final class CaptchaService
             $this->provider(),
             ($this->resolveCredentials)($this->provider()),
             $this->resolveCredentials->environment(),
+            $this->configuredProvider,
         );
     }
 }

@@ -48,4 +48,19 @@ final class UnsafeCaptchaConfiguration extends RuntimeException
             . 'to true if this environment is deliberately unprotected.',
         );
     }
+
+    public static function invalidProviderInProduction(string $provider): self
+    {
+        $known = implode(', ', array_map(
+            static fn (Provider $case): string => $case->value,
+            Provider::cases(),
+        ));
+
+        return new self(sprintf(
+            'The configured captcha provider [%s] is not a known provider in production, and will '
+            . 'not silently fall back to the null provider. Set laranail.captcha.provider to one of: %s.',
+            $provider,
+            $known,
+        ));
+    }
 }
