@@ -86,6 +86,9 @@ the spam arrives, so it has to be asked for:
 ],
 ```
 
+It never skips a configuration production refuses (the null provider, the published test keys, a
+misspelled provider name).
+
 It skips **only** that one error. A configured provider that rejects a response still fails, and a
 form that posts no captcha field at all still fails, because the rule is implicit. Turn it on where
 the form must keep working without credentials: a local environment, or an application whose

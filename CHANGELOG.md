@@ -16,6 +16,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   claimed with an atomic cache `add()` before the answer is read.
 - reCAPTCHA v3 and Enterprise: when an action is expected, a token that echoes none is now
   rejected as an action mismatch. It passed before.
+- `skip_when_unconfigured` let submissions through in production when the guard had refused the
+  null provider, the published test keys or a misspelled provider name.
 
 ## [0.2.0] - 2026-12-30
 
