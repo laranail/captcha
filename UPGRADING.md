@@ -34,7 +34,7 @@ steps; this page covers what changes behaviourally.
 
 ```diff
 -   "rahul900day/laravel-captcha": "^5.0"
-+   "laranail/captcha": "^0.1"
++   "laranail/captcha": "^0.2"
 ```
 
 Add the laranail VCS repositories — this family does not resolve through Packagist. See
