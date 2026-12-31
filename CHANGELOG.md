@@ -18,6 +18,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rejected as an action mismatch. It passed before.
 - `skip_when_unconfigured` let submissions through in production when the guard had refused the
   null provider, the published test keys or a misspelled provider name.
+- Turnstile: the idempotency key was derived from the token, so Cloudflare answered a replayed
+  token as a retry of the first verification and only the local replay guard refused it. The key
+  is now random for each verification.
 
 ## [0.2.0] - 2026-12-30
 

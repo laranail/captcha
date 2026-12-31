@@ -33,8 +33,8 @@ Turnstile sizes itself to the container, so the container also needs a width; it
 
 Turnstile is the only adapter that retries a failed verification, because it is the only one where
 a retry is safe: an `idempotency_key` tells Cloudflare a repeat is the same attempt rather than a
-second redemption. The key is derived from the token hash, so two processes racing the same
-submission collapse to one redemption instead of one succeeding and one getting
+second redemption. The key is random for each verification, so only the retry of that verification
+shares it. Verifying the same token again is a new attempt, which Cloudflare refuses with
 `timeout-or-duplicate`.
 
 Every other adapter sends a token that is single-use with no way to say "this is the same attempt",
