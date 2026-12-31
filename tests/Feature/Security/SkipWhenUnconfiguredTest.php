@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Validator;
 use Simtabi\Laranail\Captcha\Services\CaptchaService;
 use Simtabi\Laranail\Captcha\Contracts\CredentialStore;
-use Simtabi\Laranail\Captcha\Rules\Captcha as CaptchaRule;
 use Simtabi\Laranail\Captcha\Actions\ResolveCredentials;
+use Simtabi\Laranail\Captcha\Rules\Captcha as CaptchaRule;
 use Simtabi\Laranail\Captcha\Actions\GuardProductionSafety;
 
 /**
