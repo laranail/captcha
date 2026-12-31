@@ -28,9 +28,11 @@ vendor-approved token that is still the wrong token, and each is checked:
 | Replay | The same token submitted twice, including in parallel. | on |
 | Score | A visitor reCAPTCHA v3 scored 0.1. `success` is true for them. | allow ≥ 0.5, review ≥ 0.3 |
 
-For reCAPTCHA v3 and Enterprise, a token that carries no action fails that check. Turnstile tokens
-with an empty action are **not** compared, so on Turnstile the action check does not stop a token
-minted without one. reCAPTCHA v2 and the other providers carry no action.
+For reCAPTCHA v3, Enterprise and Turnstile, a token that carries no action fails that check, because
+one can be minted from the public site key. A Turnstile widget must therefore send `data-action`
+(a named instance does, as does `providers.turnstile.action`). If yours cannot,
+`verification.require_turnstile_action` set to `false` accepts an empty action and leaves a different
+one refused. reCAPTCHA v2 and the other providers carry no action.
 
 Run `php artisan laranail::captcha.doctor` — it fails the build when hostname enforcement is on
 with an empty allow-list, because that setting reads as protection and compares nothing.

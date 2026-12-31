@@ -16,6 +16,12 @@ third-party dependency is acceptable.
 `data-theme`, `data-size`, `data-action`, and `data-language` — the last of which the package this
 replaced documented and never emitted, so the locale setting did nothing for its default provider.
 
+When a rule or a verification names an action, the token must carry it: give the widget the same
+`data-action` (`<x-laranail-captcha::captcha data-action="login" />`, or
+`providers.turnstile.action`). An empty action is rejected unless
+`verification.require_turnstile_action` is `false`. Cloudflare's test keys may answer with no action,
+so set it `false` locally if a rule that names one fails with them.
+
 Every one is passed through verbatim from config, with no allowlist, so a value Cloudflare adds
 works here the day they ship it without a release from us.
 

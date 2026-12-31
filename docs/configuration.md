@@ -66,6 +66,7 @@ still be the wrong token for this request.
 | `enforce_hostname` | true | Rejects a token solved on a host you do not serve. **Does nothing until `allowed_hostnames` is set** — the doctor command reports that. |
 | `allowed_hostnames` | `[]` | The hosts your widget legitimately runs on. |
 | `enforce_action` | true | Rejects a token minted for a different form, when the caller names an action. |
+| `require_turnstile_action` | true | Also rejects a Turnstile token with no action when one is expected. |
 | `max_age` | 300 | Seconds a solved challenge stays usable. |
 | `replay_guard.enabled` | true | Makes a verified token single-use within this application. |
 | `replay_guard.fail_open` | false | Whether a cache outage lets submissions through. False rejects real visitors while the cache is down; true reopens the replay window. Neither is free. |

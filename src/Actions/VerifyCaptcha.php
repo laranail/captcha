@@ -119,10 +119,9 @@ final readonly class VerifyCaptcha
     /**
      * Reject a token minted for a different action.
      *
-     * Only meaningful when the caller named one. reCAPTCHA v3 and Enterprise tokens always carry
-     * the action they were minted with, so for those a missing echo is a mismatch: the visitor can
-     * call `grecaptcha.execute()` without one. Elsewhere a missing echo is left alone, because the
-     * provider may not carry actions at all.
+     * Only meaningful when the caller named one. reCAPTCHA v3, Enterprise and Turnstile can all mint
+     * a token with no action from the public site key, so for those a missing echo is a mismatch.
+     * Elsewhere a missing echo is left alone, because the provider carries no actions.
      */
     private function checkAction(VerificationResult $result, VerificationContext $context): ?ErrorCode
     {
@@ -131,12 +130,20 @@ final readonly class VerifyCaptcha
         }
 
         if ($result->action === null) {
-            return in_array($this->adapter->provider(), [Provider::ReCaptchaV3, Provider::ReCaptchaEnterprise], true)
-                ? ErrorCode::ActionMismatch
-                : null;
+            return $this->actionIsRequired() ? ErrorCode::ActionMismatch : null;
         }
 
         return hash_equals($context->action, $result->action) ? null : ErrorCode::ActionMismatch;
+    }
+
+    /** Whether this provider's tokens must echo the action the caller expects. */
+    private function actionIsRequired(): bool
+    {
+        return match ($this->adapter->provider()) {
+            Provider::ReCaptchaV3, Provider::ReCaptchaEnterprise => true,
+            Provider::Turnstile                                  => $this->policy->requireTurnstileAction,
+            default                                              => false,
+        };
     }
 
     /** Reject a challenge solved longer ago than the freshness window allows. */

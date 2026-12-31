@@ -25,6 +25,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   URL, where HTTP client events, breadcrumbs and proxy logs record it.
 - `dd()` and `dump()` printed the provider secret held by `Credentials`: VarDumper lists real
   properties beside `__debugInfo()`. A caster now shows only the redacted view.
+- **Breaking:** Turnstile: when an action is expected, a token with an empty action is now rejected.
+  Give the widget `data-action`, or set `verification.require_turnstile_action` to `false`.
 
 ## [0.2.0] - 2026-12-30
 
