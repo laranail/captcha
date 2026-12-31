@@ -9,7 +9,7 @@ Blade components, the `CaptchaAdapter` port and the `Provider` enum — is settl
 tests; internals may still move.
 
 Release tags are never moved, deleted or reused. While pre-1.0 the minor position carries breaking
-changes, so consumers pin with `^0.2`.
+changes, so consumers pin with `^0.3`.
 
 ## What CI gates
 
