@@ -1,5 +1,13 @@
 # Upgrade guide
 
+## 0.2.0 to 0.3.0: security fixes
+
+- **Turnstile:** when an action is expected, a token with an empty action is rejected. Give the
+  widget `data-action`, or set `verification.require_turnstile_action` to `false`.
+- **`CaptchaSetting::toArray()` and `toJson()` no longer include `value`**, the decrypted secret.
+  Read `$setting->value`, or call `makeVisible('value')`.
+- **`CaptchaSetting` is mass assignable only for `provider`, `environment`, `key` and `value`.**
+
 ## 0.1.3 to 0.2.0: every environment is production unless listed
 
 Only the names in `laranail.captcha.non_production_environments`, `local` and `testing` by default,
