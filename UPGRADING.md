@@ -1,6 +1,6 @@
 # Upgrade guide
 
-## 0.1.3 to the next release: every environment is production unless listed
+## 0.1.3 to 0.2.0: every environment is production unless listed
 
 Only the names in `laranail.captcha.non_production_environments`, `local` and `testing` by default,
 are now treated as safe. Before, only `production` and `prod` were guarded.

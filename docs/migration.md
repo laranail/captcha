@@ -6,7 +6,7 @@ From `rahul900day/laravel-captcha`, and from the `laranail/toolkit` captcha modu
 
 ```diff
 -   "rahul900day/laravel-captcha": "^5.0"
-+   "laranail/captcha": "^0.1"
++   "laranail/captcha": "^0.2"
 ```
 
 `Rahul900day\Captcha\` becomes `Simtabi\Laranail\Captcha\`. The `Captcha` facade alias and the

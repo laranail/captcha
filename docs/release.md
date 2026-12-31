@@ -8,8 +8,8 @@ Semantic versioning. Pre-1.0 the public surface — the `Captcha` facade, the `c
 Blade components, the `CaptchaAdapter` port and the `Provider` enum — is settled and covered by
 tests; internals may still move.
 
-Following the laranail pre-stable convention, one `v0.1.0` tag is kept and moved as the package
-changes, and consumers on `^0.1` pick it up on their next `composer update`.
+Release tags are never moved, deleted or reused. While pre-1.0 the minor position carries breaking
+changes, so consumers pin with `^0.2`.
 
 ## What CI gates
 

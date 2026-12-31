@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 ### Fixed
 
 - Production safety now fails closed: only explicitly listed `non_production_environments`
@@ -253,4 +255,5 @@ exploitable:
 
 See [`docs/security.md`](docs/security.md) for the full list.
 
-[Unreleased]: https://github.com/laranail/captcha/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/laranail/captcha/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/laranail/captcha/compare/v0.1.3...v0.2.0
