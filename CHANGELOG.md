@@ -28,6 +28,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Breaking:** Turnstile: when an action is expected, a token with an empty action is now rejected.
   Give the widget `data-action`, or set `verification.require_turnstile_action` to `false`.
 
+### Fixed
+
+- Turnstile: a named instance (`name="login"`) now renders `data-action` and
+  `data-response-field-name`, so its token carries the expected action and reaches the field the
+  rule reads.
+
 ## [0.2.0] - 2026-12-30
 
 ### Fixed
