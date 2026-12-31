@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\Captcha\Adapters\Arkose;
 
+use InvalidArgumentException;
 use Simtabi\Laranail\Captcha\Enums\Provider;
 use Simtabi\Laranail\Captcha\Enums\ErrorCode;
 use Simtabi\Laranail\Captcha\ValueObjects\Widget;
@@ -50,10 +51,15 @@ final class ArkoseAdapter extends SiteVerifyAdapter
 
     protected function verifyUrl(): string
     {
-        return sprintf(
-            'https://%s-verify.arkoselabs.com/api/v4/verify/',
-            (string) $this->credentials->extra('client'),
-        );
+        $client = (string) $this->credentials->extra('client');
+
+        // It chooses the host the private key is posted to, so only a single DNS label will do.
+        // The throw is caught by verify() and fails the submission before anything is sent.
+        if (preg_match('/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/iD', $client) !== 1) {
+            throw new InvalidArgumentException('The Arkose client must be a single DNS label.');
+        }
+
+        return sprintf('https://%s-verify.arkoselabs.com/api/v4/verify/', $client);
     }
 
     protected function payload(string $token, VerificationContext $context): array

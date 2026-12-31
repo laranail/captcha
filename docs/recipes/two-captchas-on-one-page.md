@@ -69,6 +69,10 @@ server-side and post those two fixed fields. Naming an instance there is **refus
 instance `a` answering, or instance `a_answer` holding a token. Use one widget per page for those
 providers, or switch the page to a token-based provider.
 
+Named instances work with Turnstile, reCAPTCHA v3 and reCAPTCHA v2 invisible. The reCAPTCHA v2
+checkbox, hCaptcha, Friendly Captcha and Arkose widgets write their own field, which a named rule
+does not read, so it reports the response as missing.
+
 ---
 
 [← Docs index](../../README.md#documentation)

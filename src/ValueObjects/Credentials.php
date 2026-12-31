@@ -31,9 +31,9 @@ final readonly class Credentials
     /**
      * Redact the secret whenever this object is dumped.
      *
-     * `dd($credentials)`, a Whoops or Ignition frame, a queue payload written to `failed_jobs`,
-     * and `var_dump` in a test all reach for this. The secret is the one value that must not end
-     * up in any of them — and the default behaviour is to print it in full.
+     * `var_dump` and `print_r` call this. `dd()` and `dump()` do not stop at it: VarDumper also
+     * lists the real properties, so the service provider registers {@see self::castForDumper()}.
+     * Neither protects `serialize()`, which a cache or a queue payload uses.
      *
      * @return array<string, mixed>
      */
@@ -48,6 +48,23 @@ final readonly class Credentials
                 $this->extra,
             ),
         ];
+    }
+
+    /**
+     * VarDumper caster: show the redacted view and nothing else.
+     *
+     * @return array<string, mixed>
+     */
+    public static function castForDumper(self $credentials): array
+    {
+        $view = [];
+
+        foreach ($credentials->__debugInfo() as $key => $value) {
+            // VarDumper's prefix for a virtual property.
+            $view["\0~\0" . $key] = $value;
+        }
+
+        return $view;
     }
 
     public static function missing(): self

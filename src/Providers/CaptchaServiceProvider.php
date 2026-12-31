@@ -33,6 +33,8 @@ use Simtabi\Laranail\Captcha\Commands\InstallCommand;
 use Simtabi\Laranail\Captcha\Services\CaptchaService;
 use Simtabi\Laranail\Captcha\Contracts\ChallengeStore;
 use Simtabi\Laranail\Captcha\Support\CacheReplayGuard;
+use Simtabi\Laranail\Captcha\ValueObjects\Credentials;
+use Symfony\Component\VarDumper\Cloner\AbstractCloner;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Simtabi\Laranail\Captcha\Contracts\CredentialStore;
 use Simtabi\Laranail\Captcha\View\Components\Container;
@@ -291,6 +293,7 @@ final class CaptchaServiceProvider extends PackageServiceProvider
         $this->registerChallengeRoute();
         $this->registerOctaneReset();
         $this->registerLogging();
+        $this->registerDumperCaster();
     }
 
     /**
@@ -444,6 +447,14 @@ final class CaptchaServiceProvider extends PackageServiceProvider
                 ChallengeController::class,
             )
             ->name('laranail.captcha.challenge');
+    }
+
+    /** Keep provider secrets out of `dd()` and `dump()`, which ignore `__debugInfo()`'s omissions. */
+    private function registerDumperCaster(): void
+    {
+        if (class_exists(AbstractCloner::class)) {
+            AbstractCloner::$defaultCasters[Credentials::class] = [Credentials::class, 'castForDumper'];
+        }
     }
 
     /**

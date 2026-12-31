@@ -99,8 +99,14 @@ final readonly class MathCaptchaAdapter implements CaptchaAdapter, IssuesChallen
             return VerificationResult::failed(ErrorCode::Stale);
         }
 
-        // Pulled, not read. This single line is what makes the small answer space safe: the
-        // question is spent on this attempt whether or not the answer is right.
+        // Claimed atomically first, because `pull()` is a read and then a delete: requests arriving
+        // together would all read the answer, and each would get its own guess.
+        if (! $this->cache->add($this->prefix . 'claimed:' . $id, true, $this->expiresAfterSeconds + 30)) {
+            return VerificationResult::failed(ErrorCode::Replayed);
+        }
+
+        // Pulled, not read. This is what makes the small answer space safe: the question is spent
+        // on this attempt whether or not the answer is right.
         $expected = $this->cache->pull($this->prefix . $id);
 
         if (! is_int($expected)) {

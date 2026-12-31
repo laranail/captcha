@@ -36,6 +36,13 @@ final readonly class VerificationPolicy
          * operators may never set any.
          */
         public bool $skipWhenUnconfigured = false,
+        /**
+         * Treat a Turnstile token with no action as a mismatch when one is expected.
+         *
+         * Turn it off only where widgets are rendered without `data-action`, since anyone can mint
+         * such a token with the public site key.
+         */
+        public bool $requireTurnstileAction = true,
     ) {}
 
     public static function fromConfig(CaptchaConfig $config): self
@@ -50,6 +57,7 @@ final readonly class VerificationPolicy
             allowScore: $config->float('verification.score.allow', 0.5),
             reviewScore: $config->float('verification.score.review', 0.3),
             skipWhenUnconfigured: $config->bool('verification.skip_when_unconfigured', false),
+            requireTurnstileAction: $config->bool('verification.require_turnstile_action', true),
         );
     }
 

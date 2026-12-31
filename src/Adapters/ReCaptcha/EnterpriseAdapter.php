@@ -22,7 +22,7 @@ use Simtabi\Laranail\Captcha\Adapters\Concerns\SiteVerifyAdapter;
  * not extend {@see V2Adapter} for that reason: sharing the base would mean overriding every method
  * on it, which reads as inheritance where there is none.
  *
- * Authenticated with an API key on the query string. A service-account OAuth token is the other
+ * Authenticated with an API key in the `X-Goog-Api-Key` header. A service-account OAuth token is the other
  * supported path and is stronger, but it needs `google/auth` and a credentials file; the API key
  * covers the common case with no extra dependency, and `docs/tools/recaptcha.md` explains how to
  * restrict it.
@@ -86,9 +86,11 @@ final class EnterpriseAdapter extends SiteVerifyAdapter
             $event['userIpAddress'] = $context->remoteIp;
         }
 
+        // In a header, not the `?key=` query string: URLs are recorded by HTTP client events,
+        // debug toolbars, error breadcrumbs and proxy logs.
         return $this->http
-            ->request()
-            ->post($this->verifyUrl() . '?key=' . rawurlencode($this->credentials->secret), [
+            ->request(['X-Goog-Api-Key' => $this->credentials->secret])
+            ->post($this->verifyUrl(), [
                 'event' => $event,
             ]);
     }

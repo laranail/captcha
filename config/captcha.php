@@ -196,6 +196,10 @@ return [
         // Reject a token minted for a different action — the newsletter form, replayed on login.
         'enforce_action' => true,
 
+        // Refuse a Turnstile token that carries no action when one is expected: anyone can mint
+        // one with the public site key. Set it false only if your widgets have no `data-action`.
+        'require_turnstile_action' => true,
+
         // Let a submission through when no credentials are configured at all, instead of failing
         // it. Off by default on purpose: an unconfigured captcha that accepts nothing is noticed
         // at once, and one that accepts everything is noticed when the spam arrives. Turn it on

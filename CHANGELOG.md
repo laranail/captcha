@@ -7,6 +7,39 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
+### Security
+
+- ALTCHA: a solved challenge could be redeemed again by moving digits of the number onto the end
+  of the salt. The salt must now end in `&`, as every issued salt does.
+- Math: requests sent together could each guess at the same challenge. The challenge is now
+  claimed with an atomic cache `add()` before the answer is read.
+- reCAPTCHA v3 and Enterprise: when an action is expected, a token that echoes none is now
+  rejected as an action mismatch. It passed before.
+- `skip_when_unconfigured` let submissions through in production when the guard had refused the
+  null provider, the published test keys or a misspelled provider name.
+- Turnstile: the idempotency key was derived from the token, so Cloudflare answered a replayed
+  token as a retry of the first verification and only the local replay guard refused it. The key
+  is now random for each verification.
+- reCAPTCHA Enterprise: the API key is sent in the `X-Goog-Api-Key` header, not in the request
+  URL, where HTTP client events, breadcrumbs and proxy logs record it.
+- `dd()` and `dump()` printed the provider secret held by `Credentials`: VarDumper lists real
+  properties beside `__debugInfo()`. A caster now shows only the redacted view.
+- **Breaking:** Turnstile: when an action is expected, a token with an empty action is now rejected.
+  Give the widget `data-action`, or set `verification.require_turnstile_action` to `false`.
+- Arkose: the `client` value becomes part of the verify host and was not validated, so a value
+  holding `/`, `#` or `?` sent the private key to another host. Only a single DNS label is accepted.
+- **Breaking:** `CaptchaSetting::toArray()` and `toJson()` no longer include `value`, which is the
+  decrypted secret. Read `$setting->value`, or call `makeVisible('value')`.
+- **Breaking:** `CaptchaSetting` is no longer fully unguarded: only `provider`, `environment`, `key`
+  and `value` are mass assignable.
+
+### Fixed
+
+- Turnstile: a named instance (`name="login"`) now renders `data-action` and
+  `data-response-field-name`, so its token carries the expected action and reaches the field the
+  rule reads.
+
 ## [0.2.0] - 2026-12-30
 
 ### Fixed
