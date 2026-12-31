@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
+### Security
+
+- ALTCHA: a solved challenge could be redeemed again by moving digits of the number onto the end
+  of the salt. The salt must now end in `&`, as every issued salt does.
+
 ## [0.2.0] - 2026-12-30
 
 ### Fixed
