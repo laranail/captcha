@@ -21,6 +21,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Turnstile: the idempotency key was derived from the token, so Cloudflare answered a replayed
   token as a retry of the first verification and only the local replay guard refused it. The key
   is now random for each verification.
+- reCAPTCHA Enterprise: the API key is sent in the `X-Goog-Api-Key` header, not in the request
+  URL, where HTTP client events, breadcrumbs and proxy logs record it.
 
 ## [0.2.0] - 2026-12-30
 
