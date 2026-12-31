@@ -34,8 +34,9 @@ replaced did — reduces v3 to checking that a token is well-formed. See
 `project_id`; both are checked before a request, because a missing project id yields a URL with an
 empty path segment and a 404 that reads like an outage.
 
-An action name (`providers.recaptcha.action`) is required by v3 and Enterprise and is checked
-against the provider's echo of it.
+An action name (`providers.recaptcha.action`) is required by v3 and Enterprise. The provider's echo
+is compared only when the rule or context names an action, e.g. `Captcha::for('login')`; a token
+that then carries no action is rejected.
 
 ## Hiding the badge moves the branding onto your page
 

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\Captcha\Enums\Outcome;
+use Simtabi\Laranail\Captcha\Enums\Provider;
 use Simtabi\Laranail\Captcha\Enums\ErrorCode;
 use Simtabi\Laranail\Captcha\Events\CaptchaFailed;
 use Simtabi\Laranail\Captcha\Contracts\ReplayGuard;
@@ -118,13 +119,21 @@ final readonly class VerifyCaptcha
     /**
      * Reject a token minted for a different action.
      *
-     * Only meaningful when the caller named one and the provider echoed it back, which rules out
-     * the providers that do not carry actions at all.
+     * Only meaningful when the caller named one. reCAPTCHA v3 and Enterprise tokens always carry
+     * the action they were minted with, so for those a missing echo is a mismatch: the visitor can
+     * call `grecaptcha.execute()` without one. Elsewhere a missing echo is left alone, because the
+     * provider may not carry actions at all.
      */
     private function checkAction(VerificationResult $result, VerificationContext $context): ?ErrorCode
     {
-        if (! $this->policy->enforceAction || $context->action === null || $result->action === null) {
+        if (! $this->policy->enforceAction || $context->action === null) {
             return null;
+        }
+
+        if ($result->action === null) {
+            return in_array($this->adapter->provider(), [Provider::ReCaptchaV3, Provider::ReCaptchaEnterprise], true)
+                ? ErrorCode::ActionMismatch
+                : null;
         }
 
         return hash_equals($context->action, $result->action) ? null : ErrorCode::ActionMismatch;

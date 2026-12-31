@@ -14,6 +14,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   of the salt. The salt must now end in `&`, as every issued salt does.
 - Math: requests sent together could each guess at the same challenge. The challenge is now
   claimed with an atomic cache `add()` before the answer is read.
+- reCAPTCHA v3 and Enterprise: when an action is expected, a token that echoes none is now
+  rejected as an action mismatch. It passed before.
 
 ## [0.2.0] - 2026-12-30
 

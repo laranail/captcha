@@ -136,7 +136,8 @@ provider does not issue challenges.
 
 Per-provider options, layered over `widget`. The ones that matter:
 
-- `recaptcha.action` — required by v3 and Enterprise, and checked against the provider's echo.
+- `recaptcha.action` — the action v3 and Enterprise tokens are minted with. The echo is compared
+  only when the rule or context names an action, e.g. `Captcha::for('login')`.
 - `friendly-captcha.endpoint` — `eu` (default) or `global`.
 - `altcha.max_number` — proof-of-work difficulty. Higher is slower on low-end phones.
 - `math.difficulty` — 1 (two terms), 2 (three terms with precedence), 3 (parenthesised).
