@@ -23,6 +23,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   is now random for each verification.
 - reCAPTCHA Enterprise: the API key is sent in the `X-Goog-Api-Key` header, not in the request
   URL, where HTTP client events, breadcrumbs and proxy logs record it.
+- `dd()` and `dump()` printed the provider secret held by `Credentials`: VarDumper lists real
+  properties beside `__debugInfo()`. A caster now shows only the redacted view.
 
 ## [0.2.0] - 2026-12-30
 

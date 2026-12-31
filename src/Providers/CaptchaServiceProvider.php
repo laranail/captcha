@@ -10,6 +10,8 @@ use Psr\Clock\ClockInterface;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Contracts\Config\Repository;
+use Symfony\Component\VarDumper\Cloner\AbstractCloner;
+use Simtabi\Laranail\Captcha\ValueObjects\Credentials;
 use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\Package\Tools\Package;
 use Illuminate\View\Compilers\BladeCompiler;
@@ -291,6 +293,7 @@ final class CaptchaServiceProvider extends PackageServiceProvider
         $this->registerChallengeRoute();
         $this->registerOctaneReset();
         $this->registerLogging();
+        $this->registerDumperCaster();
     }
 
     /**
@@ -444,6 +447,14 @@ final class CaptchaServiceProvider extends PackageServiceProvider
                 ChallengeController::class,
             )
             ->name('laranail.captcha.challenge');
+    }
+
+    /** Keep provider secrets out of `dd()` and `dump()`, which ignore `__debugInfo()`'s omissions. */
+    private function registerDumperCaster(): void
+    {
+        if (class_exists(AbstractCloner::class)) {
+            AbstractCloner::$defaultCasters[Credentials::class] = [Credentials::class, 'castForDumper'];
+        }
     }
 
     /**

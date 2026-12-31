@@ -38,8 +38,8 @@ with an empty allow-list, because that setting reads as protection and compares 
 ## Credentials
 
 - **Secrets never reach a log, an exception message, a rendered page or a dumped variable.**
-  `Credentials::__debugInfo()` redacts, so `dd()`, a Whoops frame and a `failed_jobs` payload all
-  print `[redacted]`. Adapters swallow transport exceptions rather than reporting them, because a
+  `Credentials` redacts itself for `dd()`, `dump()`, `var_dump()` and `print_r()`. `serialize()`
+  keeps the value, so do not queue or cache the object. Adapters swallow transport exceptions rather than reporting them, because a
   Guzzle `RequestException` stringifies the request body — and that body carries the secret.
 - **Stored secrets are encrypted at rest**, and a value written under a different `APP_KEY`
   degrades to the config store instead of raising. A key rotation must not turn every login into a
