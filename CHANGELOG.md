@@ -12,6 +12,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - ALTCHA: a solved challenge could be redeemed again by moving digits of the number onto the end
   of the salt. The salt must now end in `&`, as every issued salt does.
+- Math: requests sent together could each guess at the same challenge. The challenge is now
+  claimed with an atomic cache `add()` before the answer is read.
 
 ## [0.2.0] - 2026-12-30
 
