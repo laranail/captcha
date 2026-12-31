@@ -80,6 +80,13 @@ final class Captcha extends Component
 
         $attribution = app(ResolveAttribution::class)($captcha->provider());
 
+        // Turnstile mints the token and writes the field itself, so a named instance has to tell it
+        // both; the runtime config only reaches the providers that are executed from script.
+        if ($this->name !== null && $captcha->provider() === Provider::Turnstile) {
+            $attributes['data-action'] = $this->name;
+            $attributes['data-response-field-name'] = ResponseField::forInstance($this->name);
+        }
+
         if ($this->theme !== null) {
             $attributes['data-theme'] = $this->theme;
         }

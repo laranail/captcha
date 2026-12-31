@@ -23,10 +23,16 @@ vendor-approved token that is still the wrong token, and each is checked:
 | Check | What it stops | Default |
 |---|---|---|
 | Hostname | A token minted on an attacker's copy of your form. Your site key is public, so anyone can host the widget and collect real tokens. | on, but only compares when `allowed_hostnames` is set |
-| Action | A token from your newsletter signup, replayed on login. | on when the caller names an action |
+| Action | A token from your newsletter signup, replayed on login. | on when the caller names an action; see below |
 | Freshness | A challenge solved an hour ago and kept. | 300s |
 | Replay | The same token submitted twice, including in parallel. | on |
 | Score | A visitor reCAPTCHA v3 scored 0.1. `success` is true for them. | allow ≥ 0.5, review ≥ 0.3 |
+
+For reCAPTCHA v3, Enterprise and Turnstile, a token that carries no action fails that check, because
+one can be minted from the public site key. A Turnstile widget must therefore send `data-action`
+(a named instance does, as does `providers.turnstile.action`). If yours cannot,
+`verification.require_turnstile_action` set to `false` accepts an empty action and leaves a different
+one refused. reCAPTCHA v2 and the other providers carry no action.
 
 Run `php artisan laranail::captcha.doctor` — it fails the build when hostname enforcement is on
 with an empty allow-list, because that setting reads as protection and compares nothing.
@@ -34,8 +40,8 @@ with an empty allow-list, because that setting reads as protection and compares 
 ## Credentials
 
 - **Secrets never reach a log, an exception message, a rendered page or a dumped variable.**
-  `Credentials::__debugInfo()` redacts, so `dd()`, a Whoops frame and a `failed_jobs` payload all
-  print `[redacted]`. Adapters swallow transport exceptions rather than reporting them, because a
+  `Credentials` redacts itself for `dd()`, `dump()`, `var_dump()` and `print_r()`. `serialize()`
+  keeps the value, so do not queue or cache the object. Adapters swallow transport exceptions rather than reporting them, because a
   Guzzle `RequestException` stringifies the request body — and that body carries the secret.
 - **Stored secrets are encrypted at rest**, and a value written under a different `APP_KEY`
   degrades to the config store instead of raising. A key rotation must not turn every login into a
@@ -53,9 +59,17 @@ Both are refused in production, and both are refused loudly in the log rather th
   `providers.null.allow_in_production`, so it is a decision in writing rather than an accident.
 - **The published test keys**, which also verify everything.
 
-Production is decided by a configurable list, not by trusting `app()->environment()` alone.
-`APP_ENV` is a deployment name and some products ship it as a feature flag — Worksuite reports
-`codecanyon` on live installations — so a name in neither list would sail past a naive check.
+Production is decided fail-closed, not by trusting `app()->environment()` alone. Only the
+explicitly listed `non_production_environments` (`local` and `testing` by default) are treated as
+safe; every other name — including custom live values such as `codecanyon`, `live` and `staging` —
+counts as production. `APP_ENV` is a deployment name and some products ship it as a feature flag —
+Worksuite reports `codecanyon` on live installations — so a short production allow-list is not
+enough.
+
+An unknown `provider` name falls back to the null provider outside production so a typo does not
+take the application down at boot. In production the configured name itself is validated and
+refused, even when `providers.null.allow_in_production` is set, rather than accepting the fallback
+as a deliberate null-provider choice.
 
 ## Injection
 

@@ -109,6 +109,13 @@ final readonly class AltchaAdapter implements CaptchaAdapter, IssuesChallenges
             return VerificationResult::failed(ErrorCode::InvalidResponse);
         }
 
+        // The hash covers `salt . number`, so without a fixed boundary the leading digits of the
+        // number can be moved onto the salt: same hash, same signature, a salt the replay store has
+        // never seen. Every salt issued here ends in `&`, which a number cannot contain.
+        if (! str_ends_with($salt, '&') || $number < 0) {
+            return VerificationResult::failed(ErrorCode::InvalidResponse);
+        }
+
         if ($this->hasExpired($salt)) {
             return VerificationResult::failed(ErrorCode::Stale);
         }

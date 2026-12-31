@@ -98,8 +98,12 @@ final class Captcha implements ValidationRule
         // this one error code: every other failure is a real verification failure and still
         // fails. The default is off, so the fail-closed behaviour is unchanged for anyone who
         // has not asked for this.
+        //
+        // The production guard refuses the null provider and the published test keys with the
+        // same code, so the adapter is asked too: skipping those would accept every submission.
         if ($result->firstError() === ErrorCode::NotConfigured
-            && $this->captcha()->policy()->skipWhenUnconfigured) {
+            && $this->captcha()->policy()->skipWhenUnconfigured
+            && ! $this->captcha()->isConfigured()) {
             return;
         }
 

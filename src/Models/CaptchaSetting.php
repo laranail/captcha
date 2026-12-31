@@ -23,7 +23,10 @@ use Simtabi\Laranail\Captcha\Contracts\ProvidesCaptchaSettings;
  */
 class CaptchaSetting extends Model implements ProvidesCaptchaSettings
 {
-    protected $guarded = [];
+    protected $fillable = ['provider', 'environment', 'key', 'value'];
+
+    /** The cast decrypts on read, so an array or JSON form would carry the secret in the clear. */
+    protected $hidden = ['value'];
 
     public function getTable(): string
     {

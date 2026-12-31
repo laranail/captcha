@@ -1,5 +1,25 @@
 # Upgrade guide
 
+## 0.1.3 to 0.2.0: every environment is production unless listed
+
+Only the names in `laranail.captcha.non_production_environments`, `local` and `testing` by default,
+are now treated as safe. Before, only `production` and `prod` were guarded.
+
+- **If `APP_ENV` is anything else** (`dev`, `development`, `demo`, `staging`, `ci`, `dusk` and so on),
+  captcha there now refuses the null provider and the published test keys, so every submission fails,
+  and demo credential seeding throws. Either give the environment real keys, or add its name:
+
+  ```php
+  // config/laranail/captcha.php
+  'non_production_environments' => ['local', 'testing', 'dev'],
+  ```
+
+  A config file published earlier does not have this key; add it, or the default applies.
+- **An unknown `provider` name is refused in production** even when
+  `providers.null.allow_in_production` is set. Fix the name, or set it to `null`.
+
+Run `php artisan laranail::captcha.doctor` in each deployed environment after upgrading.
+
 ## Upgrading to `laranail/captcha` 0.1 from `rahul900day/laravel-captcha` 5.x
 
 This is a rename plus a rewrite. Read [`docs/migration.md`](docs/migration.md) for the mechanical
@@ -14,7 +34,7 @@ steps; this page covers what changes behaviourally.
 
 ```diff
 -   "rahul900day/laravel-captcha": "^5.0"
-+   "laranail/captcha": "^0.1"
++   "laranail/captcha": "^0.2"
 ```
 
 Add the laranail VCS repositories — this family does not resolve through Packagist. See

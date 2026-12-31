@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\Captcha\Enums\Outcome;
+use Simtabi\Laranail\Captcha\Enums\Provider;
 use Simtabi\Laranail\Captcha\Enums\ErrorCode;
 use Simtabi\Laranail\Captcha\Events\CaptchaFailed;
 use Simtabi\Laranail\Captcha\Contracts\ReplayGuard;
@@ -118,16 +119,31 @@ final readonly class VerifyCaptcha
     /**
      * Reject a token minted for a different action.
      *
-     * Only meaningful when the caller named one and the provider echoed it back, which rules out
-     * the providers that do not carry actions at all.
+     * Only meaningful when the caller named one. reCAPTCHA v3, Enterprise and Turnstile can all mint
+     * a token with no action from the public site key, so for those a missing echo is a mismatch.
+     * Elsewhere a missing echo is left alone, because the provider carries no actions.
      */
     private function checkAction(VerificationResult $result, VerificationContext $context): ?ErrorCode
     {
-        if (! $this->policy->enforceAction || $context->action === null || $result->action === null) {
+        if (! $this->policy->enforceAction || $context->action === null) {
             return null;
         }
 
+        if ($result->action === null) {
+            return $this->actionIsRequired() ? ErrorCode::ActionMismatch : null;
+        }
+
         return hash_equals($context->action, $result->action) ? null : ErrorCode::ActionMismatch;
+    }
+
+    /** Whether this provider's tokens must echo the action the caller expects. */
+    private function actionIsRequired(): bool
+    {
+        return match ($this->adapter->provider()) {
+            Provider::ReCaptchaV3, Provider::ReCaptchaEnterprise => true,
+            Provider::Turnstile                                  => $this->policy->requireTurnstileAction,
+            default                                              => false,
+        };
     }
 
     /** Reject a challenge solved longer ago than the freshness window allows. */

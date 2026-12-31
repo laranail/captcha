@@ -39,6 +39,10 @@ need to know what a captcha provider is:
 public function captchaSetting(string $provider, string $key, string $environment): ?string;
 ```
 
+The shipped model leaves `value` out of `toArray()` and `toJson()`, and accepts only `provider`,
+`environment`, `key` and `value` by mass assignment. An admin screen that must show a stored value
+reads `$setting->value` for that one field.
+
 Leave `model` null to use the shipped `CaptchaSetting` and its publishable migration. Most
 applications already have somewhere to keep settings; a second settings table is how a package ends
 up ignored.
@@ -85,7 +89,9 @@ Each vendor's published always-pass keys, used in `local` and `testing` when a p
 credentials, so a fresh checkout works before anyone has signed up for anything.
 
 They verify **everything**, so they are refused in production regardless of configuration — and
-production is decided by a configurable list rather than by trusting `app()->environment()` alone.
+production fails closed: only `non_production_environments` (`local` and `testing` by default) are
+treated as safe, while custom deployment names such as `codecanyon`, `live` and `staging` count as
+production.
 
 ## Seeing what resolved
 

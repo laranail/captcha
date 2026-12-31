@@ -14,8 +14,10 @@ Which of the eleven is active, as a `Provider` enum value. Defaults to `math`: s
 account, no keys. See [Providers](providers.md).
 
 An unknown name falls back to the `null` provider rather than throwing at boot — a typo should not
-take the whole application down — and `null` is refused in production, so the mistake still
-surfaces as blocked submissions and a logged error.
+take the whole application down. Outside production the fallback keeps local development and tests
+forgiving. In production the configured name itself is validated and refused, even when
+`null.allow_in_production` is set, so the mistake surfaces as blocked submissions and a logged
+error rather than a silent accept-everything adapter.
 
 ## `enabled`
 
@@ -64,6 +66,7 @@ still be the wrong token for this request.
 | `enforce_hostname` | true | Rejects a token solved on a host you do not serve. **Does nothing until `allowed_hostnames` is set** — the doctor command reports that. |
 | `allowed_hostnames` | `[]` | The hosts your widget legitimately runs on. |
 | `enforce_action` | true | Rejects a token minted for a different form, when the caller names an action. |
+| `require_turnstile_action` | true | Also rejects a Turnstile token with no action when one is expected. |
 | `max_age` | 300 | Seconds a solved challenge stays usable. |
 | `replay_guard.enabled` | true | Makes a verified token single-use within this application. |
 | `replay_guard.fail_open` | false | Whether a cache outage lets submissions through. False rejects real visitors while the cache is down; true reopens the replay window. Neither is free. |
@@ -84,17 +87,32 @@ the spam arrives, so it has to be asked for:
 ],
 ```
 
+It never skips a configuration production refuses (the null provider, the published test keys, a
+misspelled provider name).
+
 It skips **only** that one error. A configured provider that rejects a response still fails, and a
 form that posts no captcha field at all still fails, because the rule is implicit. Turn it on where
 the form must keep working without credentials: a local environment, or an application whose
 operators may never set any.
 
-## `production_environments`
+## `production_environments` and `non_production_environments`
 
-Which deployment names count as production, defaulting to `production` and `prod`. A list rather
-than trusting `app()->environment()` alone: `APP_ENV` is a deployment name and some products ship
-it as a feature flag — Worksuite reports `codecanyon` on live installations — so a name in neither
-list would sail past a naive check.
+Production safety fails closed. Only the deployment names in `non_production_environments` —
+`local` and `testing` by default — are treated as safe. Every other name, including custom live
+deployment names such as `codecanyon`, `live` and `staging`, counts as production.
+
+`production_environments` defaults to `production` and `prod` and is checked first, so a name
+listed there always counts as production even if it is also added to the non-production list. Add
+an environment to `non_production_environments` only when it genuinely needs test keys or the null
+provider:
+
+```php
+'non_production_environments' => ['local', 'testing', 'staging'],
+```
+
+A list rather than trusting `app()->environment()` alone: `APP_ENV` is a deployment name and some
+products ship it as a feature flag — Worksuite reports `codecanyon` on live installations — so a
+naive check would let a live site sail past.
 
 ## `logging`
 
@@ -122,7 +140,8 @@ provider does not issue challenges.
 
 Per-provider options, layered over `widget`. The ones that matter:
 
-- `recaptcha.action` — required by v3 and Enterprise, and checked against the provider's echo.
+- `recaptcha.action` — the action v3 and Enterprise tokens are minted with. The echo is compared
+  only when the rule or context names an action, e.g. `Captcha::for('login')`.
 - `friendly-captcha.endpoint` — `eu` (default) or `global`.
 - `altcha.max_number` — proof-of-work difficulty. Higher is slower on low-end phones.
 - `math.difficulty` — 1 (two terms), 2 (three terms with precedence), 3 (parenthesised).

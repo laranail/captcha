@@ -196,6 +196,10 @@ return [
         // Reject a token minted for a different action — the newsletter form, replayed on login.
         'enforce_action' => true,
 
+        // Refuse a Turnstile token that carries no action when one is expected: anyone can mint
+        // one with the public site key. Set it false only if your widgets have no `data-action`.
+        'require_turnstile_action' => true,
+
         // Let a submission through when no credentials are configured at all, instead of failing
         // it. Off by default on purpose: an unconfigured captcha that accepts nothing is noticed
         // at once, and one that accepts everything is noticed when the spam arrives. Turn it on
@@ -232,12 +236,29 @@ return [
     | Production safety
     |--------------------------------------------------------------------------
     |
-    | Environment names treated as production. A deny-list rather than trusting
-    | app()->environment() alone: APP_ENV is a deployment name, and some products ship it as a
-    | feature flag — Worksuite reports `codecanyon` on live installations.
+    | Fail closed. Only the environments in `non_production_environments` are treated as safe;
+    | every other deployment name — known or custom, including `codecanyon`, `live` and `staging`
+    | — counts as production. APP_ENV is a deployment name, and some products ship it as a feature
+    | flag — Worksuite reports `codecanyon` on live installations — so trusting only a short list of
+    | production names is not enough.
+    |
+    | `production_environments` is checked first and always counts as production, even if the same
+    | name is also added to the non-production list.
     |
     */
     'production_environments' => ['production', 'prod'],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Non-production environments
+    |--------------------------------------------------------------------------
+    |
+    | The explicit safe list. Keep this to local and testing unless a deployment genuinely needs
+    | test keys or the null provider; adding `staging` here opts that environment out of the
+    | production guard.
+    |
+    */
+    'non_production_environments' => ['local', 'testing'],
 
     /*
     |--------------------------------------------------------------------------

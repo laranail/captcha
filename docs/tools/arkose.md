@@ -9,7 +9,9 @@ account-gated.
 | Verify endpoint | `https://{client}-verify.arkoselabs.com/api/v4/verify/` |
 | Credentials | `site_key`, `secret` (the private key), `client` |
 
-The endpoint is per-customer, so `client` is a required credential extra rather than a constant.
+The endpoint is per-customer, so `client` is a required credential extra rather than a constant. It
+must be a single DNS label (letters, digits and hyphens); anything else fails verification with
+`transport-error` and nothing is sent.
 Without it the adapter reports itself unconfigured instead of posting to a host that does not exist.
 
 ## Reading the verdict
