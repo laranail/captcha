@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Http;
 use Simtabi\Laranail\Captcha\Enums\Provider;
-use Simtabi\Laranail\Captcha\Contracts\CredentialStore;
 use Simtabi\Laranail\Captcha\Services\CaptchaService;
+use Simtabi\Laranail\Captcha\Contracts\CredentialStore;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 
 /**
@@ -31,14 +31,14 @@ it('sends nothing for a client value that is not one DNS label', function (strin
 
     Http::assertNothingSent();
 })->with([
-    'path'          => 'evil.example/',
-    'fragment'      => 'evil.example#',
-    'query'         => 'evil.example?',
-    'userinfo'      => 'user@evil.example/',
-    'dot'           => 'evil.example.',
-    'port'          => 'evil:8080/',
-    'newline'       => "acme\n",
-    'leading dash'  => '-acme',
+    'path'         => 'evil.example/',
+    'fragment'     => 'evil.example#',
+    'query'        => 'evil.example?',
+    'userinfo'     => 'user@evil.example/',
+    'dot'          => 'evil.example.',
+    'port'         => 'evil:8080/',
+    'newline'      => "acme\n",
+    'leading dash' => '-acme',
 ]);
 
 it('verifies against the subdomain of a well formed client', function (): void {
