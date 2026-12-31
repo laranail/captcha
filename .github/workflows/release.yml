@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           coverage: none
@@ -34,7 +34,7 @@ jobs:
         run: composer install --no-dev --prefer-dist --no-interaction --no-progress
 
       - name: Generate SBOM
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        uses: anchore/sbom-action@v0
         with:
           format: cyclonedx-json
           output-file: captcha.cdx.json
@@ -59,7 +59,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Publish release
-        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        uses: softprops/action-gh-release@v3
         with:
           prerelease: ${{ contains(github.ref_name, '-') }}
           make_latest: ${{ !contains(github.ref_name, '-') }}
