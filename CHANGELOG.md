@@ -29,6 +29,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Give the widget `data-action`, or set `verification.require_turnstile_action` to `false`.
 - Arkose: the `client` value becomes part of the verify host and was not validated, so a value
   holding `/`, `#` or `?` sent the private key to another host. Only a single DNS label is accepted.
+- **Breaking:** `CaptchaSetting::toArray()` and `toJson()` no longer include `value`, which is the
+  decrypted secret. Read `$setting->value`, or call `makeVisible('value')`.
+- **Breaking:** `CaptchaSetting` is no longer fully unguarded: only `provider`, `environment`, `key`
+  and `value` are mass assignable.
 
 ### Fixed
 

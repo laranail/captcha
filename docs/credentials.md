@@ -39,6 +39,10 @@ need to know what a captcha provider is:
 public function captchaSetting(string $provider, string $key, string $environment): ?string;
 ```
 
+The shipped model leaves `value` out of `toArray()` and `toJson()`, and accepts only `provider`,
+`environment`, `key` and `value` by mass assignment. An admin screen that must show a stored value
+reads `$setting->value` for that one field.
+
 Leave `model` null to use the shipped `CaptchaSetting` and its publishable migration. Most
 applications already have somewhere to keep settings; a second settings table is how a package ends
 up ignored.
