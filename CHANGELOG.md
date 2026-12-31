@@ -27,6 +27,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   properties beside `__debugInfo()`. A caster now shows only the redacted view.
 - **Breaking:** Turnstile: when an action is expected, a token with an empty action is now rejected.
   Give the widget `data-action`, or set `verification.require_turnstile_action` to `false`.
+- Arkose: the `client` value becomes part of the verify host and was not validated, so a value
+  holding `/`, `#` or `?` sent the private key to another host. Only a single DNS label is accepted.
 
 ### Fixed
 
